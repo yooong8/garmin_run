@@ -973,8 +973,9 @@
         acwr: 0.7,
         aerobicHighShortage: true,
         presets: [
-          { id: "p1", label: "🔥 10km 빌드업 + 2km 이지런", type: "buildup", mainKm: 10, extraKm: 2, cond: "good" },
-          { id: "p2", label: "⚡ 오늘 추천: 8km 빌드업 + 1km 쿨다운", type: "buildup", mainKm: 8, extraKm: 1, cond: "good" },
+          { id: "p0", label: "🔥 오늘 숙제: 프로그레션 12k (2+8+2)", type: "buildup", mainKm: 8, extraKm: 4, cond: "good" },
+          { id: "p1", label: "⚡ 10km 단축 (1+8+1 프로그레션)", type: "buildup", mainKm: 8, extraKm: 2, cond: "good" },
+          { id: "p2", label: "🏃 10km 빌드업 + 2km 이지런", type: "buildup", mainKm: 10, extraKm: 2, cond: "good" },
           { id: "p3", label: "🎯 6km 템포런 + 3km 이지런", type: "tempo", mainKm: 6, extraKm: 3, cond: "good" },
           { id: "p4", label: "💨 인터벌 5km + 3km 이지런", type: "interval", mainKm: 5, extraKm: 3, cond: "good" },
           { id: "p5", label: "🌿 8km 이지런 + 질주 (피로 시)", type: "easy_strides", mainKm: 8, extraKm: 0, cond: "fatigued" },
@@ -1395,10 +1396,10 @@
 
       const rxState = {
         type: "buildup",
-        mainKm: 10,
-        extraKm: 2,
+        mainKm: 8,
+        extraKm: 4,
         cond: "good",
-        activePreset: "p1"
+        activePreset: "p0"
       };
 
       const elType = document.getElementById("rx-type");
@@ -1465,35 +1466,48 @@
         // Distribute extra easy km cleanly (warm-up vs cool-down)
         let wuKm = 0, cdKm = 0;
         if (extraKm > 0) {
-          if (rxState.type === "buildup") {
-            // Buildup starts easy already, so put extra into cool-down (or 1km WU + rest CD if >=3km)
-            if (extraKm >= 3) { wuKm = 1; cdKm = round1(extraKm - 1); }
-            else { wuKm = 0; cdKm = extraKm; }
-          } else if (rxState.type === "tempo" || rxState.type === "interval") {
-            wuKm = round1(Math.ceil(extraKm * 0.5 * 2) / 2);
-            cdKm = round1(extraKm - wuKm);
+          if (rxState.type === "buildup" || rxState.type === "tempo" || rxState.type === "interval") {
+            if (extraKm >= 2) {
+              wuKm = round1(Math.floor(extraKm * 0.5 * 2) / 2);
+              cdKm = round1(extraKm - wuKm);
+            } else {
+              wuKm = 0;
+              cdKm = extraKm;
+            }
           } else {
             cdKm = extraKm;
           }
         }
 
         if (wuKm > 0) {
-          addSplit("워밍업 이지런", wuKm, pEasyFast + 10, pEasySlow + 10, hrRange(132, 144), "관절 예열 · 케이던스 174+ 리듬 세팅", "#38bdf8");
+          addSplit("워밍업 이지런", wuKm, pEasyFast + 20, pEasySlow + 5, hrRange(135, 145), "관절·발목 예열 · 케이던스 174~176 spm 리듬 세팅", "#38bdf8");
         }
 
         const tips = [];
         let estLoadPerKm = 11;
 
         if (rxState.type === "buildup") {
-          const d1 = round1(mainKm * 0.3);
-          const d2 = round1(mainKm * 0.4);
-          const d3 = round1(mainKm - d1 - d2);
-          addSplit("초반 빌드업 (베이스)", d1, pEasyFast, pEasySlow, hrRange(138, 149), "힘을 아끼며 호흡 안정 · '조금 느린가?' 싶을 정도 유지", "#2563eb");
-          addSplit("중반 크루즈 (지속)", d2, pCruiseFast, pCruiseSlow, hrRange(152, 165), "매 km 5~10초씩 자연 가속 · 상체 긴장 풀고 2-2 호흡", "#10b981");
-          addSplit("후반 역치~목표 피니시", d3, pTempoFast, pTempoSlow, hrRange(167, 179), "고강도 유산소(Z4) 집중 자극 · 마지막 1km 피치 180+ 유지", "#ea580c");
+          if (mainKm >= 8) {
+            const d1 = round1(mainKm * 0.25);
+            const d2 = round1(mainKm * 0.25);
+            const d3 = round1(mainKm * 0.25);
+            const d4 = round1(mainKm - d1 - d2 - d3);
+            addSplit("빌드업 1단계 (유산소 도입)", d1, base10k + 54 + cm.paceAdj, base10k + 64 + cm.paceAdj, hrRange(146, 153), "12/13 12km 리듬(6'00\"대)으로 부드럽게 진입 · 상체 힘 빼기", "#2563eb");
+            addSplit("빌드업 2단계 (유산소 상단)", d2, base10k + 34 + cm.paceAdj, base10k + 44 + cm.paceAdj, hrRange(154, 162), "골반 전진 + 발목 반발로 -15~20초 자연 가속 · 호흡 2-2", "#0891b2");
+            addSplit("빌드업 3단계 (지속/준역치)", d3, base10k + 14 + cm.paceAdj, base10k + 24 + cm.paceAdj, hrRange(163, 170), "10/04 실측 10K 페이스 구간 · 복압 유지, 피치 178~180 spm", "#10b981");
+            addSplit("빌드업 4단계 (역치 피니시)", d4, base10k - 4 + cm.paceAdj, base10k + 6 + cm.paceAdj, hrRange(171, 180), "후반 자세·리듬 핵심! 팔치기 강화 + 케이던스 180~184 spm 고정", "#ea580c");
+            tips.push("<strong>4단계 점진주(프로그레션):</strong> 각 구간마다 km당 15~20초씩 계단식으로 가속하면 심박 급등 없이 페이스 조절 능력과 유산소 지구력이 동시에 향상됩니다.");
+            tips.push(`마지막 ${d4}km 구간(<strong>${fmtPace(base10k - 4 + cm.paceAdj)}~${fmtPace(base10k + 6 + cm.paceAdj)}</strong>)에서 자세가 무너지지 않도록 시선 전방 15m·어깨 이완·피치 180+에 집중하세요.`);
+          } else {
+            const d1 = round1(mainKm * 0.3);
+            const d2 = round1(mainKm * 0.4);
+            const d3 = round1(mainKm - d1 - d2);
+            addSplit("초반 빌드업 (베이스)", d1, pEasyFast, pEasySlow, hrRange(138, 149), "힘을 아끼며 호흡 안정 · '조금 느린가?' 싶을 정도 유지", "#2563eb");
+            addSplit("중반 크루즈 (지속)", d2, pCruiseFast, pCruiseSlow, hrRange(152, 165), "매 km 5~10초씩 자연 가속 · 상체 긴장 풀고 2-2 호흡", "#10b981");
+            addSplit("후반 역치~목표 피니시", d3, pTempoFast, pTempoSlow, hrRange(167, 179), "고강도 유산소(Z4) 집중 자극 · 마지막 1km 피치 180+ 유지", "#ea580c");
+            tips.push("현재 가민 진단상 부족한 <strong>고강도 유산소(Aerobic High)</strong>를 부상 위험 없이 채우는 최적의 훈련입니다.");
+          }
           estLoadPerKm = 13.5;
-          tips.push("현재 가민 진단상 부족한 <strong>고강도 유산소(Aerobic High)</strong>를 부상 위험 없이 채우는 최적의 훈련입니다.");
-          tips.push(`후반 ${d3}km 구간에서 <strong>${fmtPace(pTempoFast)}~${fmtPace(pTempoSlow)}</strong> 페이스를 지킬 때 자세가 무너지지 않도록 팔치기와 착지(180+ spm)에 집중하세요.`);
         } else if (rxState.type === "tempo") {
           const dSteady = round1(mainKm * 0.25);
           const dTempo = round1(mainKm - dSteady);

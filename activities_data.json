@@ -1,12 +1,31 @@
 {
-  "generatedAt": "2026-12-20T14:30:00+09:00",
+  "generatedAt": "2026-12-20T17:55:00+09:00",
   "sources": {
-    "garmin": 127,
+    "garmin": 128,
     "samsung": 19,
     "samsungWindowKst": "2026-09-22 00:00:00 ~ 2026-11-18 23:59:59"
   },
-  "totalActivities": 146,
+  "totalActivities": 147,
   "activities": [
+    {
+      "source": "garmin",
+      "date": "2026-12-20",
+      "startTimeKst": "2026-12-20 15:10:46",
+      "activityType": "road_run",
+      "rawType": "running",
+      "title": "8k 빌드업",
+      "distanceKm": 11.47,
+      "durationSec": 4328,
+      "avgPace": "6'17\"/km",
+      "avgPaceSec": 377,
+      "avgHr": 149,
+      "maxHr": 167,
+      "avgCadence": 179,
+      "elevationGainM": 15,
+      "aerobicEfficiency": 1.067,
+      "trainingLoad": 146,
+      "vo2Max": 51
+    },
     {
       "source": "garmin",
       "date": "2026-12-19",

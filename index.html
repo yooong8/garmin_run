@@ -1,0 +1,2142 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Garmin × Samsung Health Running Analytics · 10K 49분 & 2027 트레일</title>
+  <meta name="description" content="가민 커넥트 + 삼성 헬스 통합 실측 데이터 기반 러닝 성장 분석, 실시간 훈련 처방기, 2027 로드맵 대시보드" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <style>
+    /* =====================================================================
+       DESIGN SYSTEM & VARIABLES (Mobile-First, Light/Dark Responsive UI)
+       ===================================================================== */
+    :root {
+      --bg: #f4f6fa;
+      --bg-elevated: #ffffff;
+      --bg-subtle: #eef2f7;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --road: #2563eb;
+      --road-soft: rgba(37, 99, 235, 0.11);
+      --samsung: #0891b2;
+      --samsung-soft: rgba(8, 145, 178, 0.12);
+      --trail: #059669;
+      --trail-soft: rgba(5, 150, 105, 0.12);
+      --treadmill: #6366f1;
+      --treadmill-soft: rgba(99, 102, 241, 0.12);
+      --tempo: #ea580c;
+      --tempo-soft: rgba(234, 88, 12, 0.12);
+      --interval: #e11d48;
+      --interval-soft: rgba(225, 29, 72, 0.11);
+      --strength: #7c3aed;
+      --swim: #0891b2;
+      --tennis: #ca8a04;
+      --other: #94a3b8;
+
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 6px 20px -4px rgba(15, 23, 42, 0.07), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+      --font-sans: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --bg-elevated: #111a2e;
+      --bg-subtle: #19243b;
+      --border: #23304c;
+      --border-strong: #33456b;
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --road-soft: rgba(59, 130, 246, 0.18);
+      --samsung-soft: rgba(6, 182, 212, 0.18);
+      --trail-soft: rgba(16, 185, 129, 0.18);
+      --treadmill-soft: rgba(129, 140, 248, 0.18);
+      --tempo-soft: rgba(249, 115, 22, 0.18);
+      --interval-soft: rgba(244, 63, 94, 0.18);
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      font-size: 15px;
+      min-height: 100vh;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* Sticky Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: color-mix(in srgb, var(--bg-elevated) 88%, transparent);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 12px 16px 8px;
+    }
+
+    .topbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb 0%, #059669 100%);
+      color: #fff; display: grid; place-items: center;
+      font-weight: 800; font-size: 15px; flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+    }
+
+    .brand-title {
+      font-size: 16px; font-weight: 800; letter-spacing: -0.02em;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 11.5px; color: var(--text-muted);
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+
+    .live-dot {
+      display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+      background: var(--ok); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+    }
+
+    .theme-btn {
+      border: 1px solid var(--border); background: var(--bg-subtle); color: var(--text);
+      border-radius: 10px; padding: 7px 11px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
+    }
+    .theme-btn:hover { border-color: var(--road); }
+
+    .nav-pills {
+      display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 4px; scrollbar-width: none;
+    }
+    .nav-pills::-webkit-scrollbar { display: none; }
+
+    .nav-pill {
+      text-decoration: none; color: var(--text-secondary); background: var(--bg-subtle);
+      border: 1px solid transparent; border-radius: 999px; padding: 5px 12px;
+      font-size: 12.5px; font-weight: 600; white-space: nowrap; transition: all 0.15s ease;
+    }
+    .nav-pill:hover, .nav-pill.active {
+      color: var(--road); background: var(--road-soft);
+      border-color: color-mix(in srgb, var(--road) 28%, transparent);
+    }
+
+    .container {
+      max-width: 1240px; margin: 0 auto; padding: 18px 16px 64px;
+      display: flex; flex-direction: column; gap: 24px;
+    }
+
+    .sec-head {
+      display: flex; align-items: flex-end; justify-content: space-between;
+      flex-wrap: wrap; gap: 8px; margin-bottom: 12px;
+    }
+    .sec-kicker {
+      font-size: 11px; font-weight: 800; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--road); margin-bottom: 2px;
+    }
+    .sec-title { font-size: 19px; font-weight: 800; letter-spacing: -0.025em; }
+    .sec-desc { font-size: 13px; color: var(--text-muted); }
+
+    .card {
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 18px; box-shadow: var(--shadow-sm);
+    }
+
+    .card-header {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap; margin-bottom: 14px;
+    }
+    .card-title { font-size: 15.5px; font-weight: 700; letter-spacing: -0.015em; }
+    .card-sub { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+
+    .goal-strip {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 11px 14px;
+      font-size: 12.5px; color: var(--text-secondary);
+    }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px;
+      border-radius: 999px; font-size: 11.5px; font-weight: 700; line-height: 1.3; white-space: nowrap;
+    }
+    .badge-road { background: var(--road-soft); color: var(--road); }
+    .badge-samsung { background: var(--samsung-soft); color: var(--samsung); }
+    .badge-trail { background: var(--trail-soft); color: var(--trail); }
+    .badge-tread { background: var(--treadmill-soft); color: var(--treadmill); }
+    .badge-tempo { background: var(--tempo-soft); color: var(--tempo); }
+    .badge-interval { background: var(--interval-soft); color: var(--interval); }
+    .badge-ok { background: rgba(16, 185, 129, 0.14); color: #059669; }
+    .badge-warn { background: rgba(245, 158, 11, 0.16); color: #b45309; }
+    .badge-neutral { background: var(--bg-subtle); color: var(--text-secondary); }
+    [data-theme="dark"] .badge-ok { color: #34d399; }
+    [data-theme="dark"] .badge-warn { color: #fbbf24; }
+    [data-theme="dark"] .badge-samsung { color: #22d3ee; }
+
+    /* KPI Grid */
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+
+    .kpi-card {
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 15px 14px; box-shadow: var(--shadow-sm);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .kpi-card.highlight {
+      grid-column: span 2;
+      background: linear-gradient(135deg, color-mix(in srgb, var(--road) 8%, var(--bg-elevated)) 0%, color-mix(in srgb, var(--trail) 7%, var(--bg-elevated)) 100%);
+      border-color: color-mix(in srgb, var(--road) 30%, var(--border));
+    }
+    .kpi-label {
+      font-size: 12px; font-weight: 600; color: var(--text-muted);
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .kpi-value { font-size: 24px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; }
+    .kpi-unit { font-size: 13px; font-weight: 600; color: var(--text-muted); margin-left: 2px; }
+    .kpi-meta { font-size: 12px; color: var(--text-secondary); line-height: 1.4; }
+
+    .goal-progress-wrap { margin-top: 4px; }
+    .goal-bar-track { height: 8px; border-radius: 999px; background: var(--bg-subtle); overflow: hidden; margin: 6px 0 4px; }
+    .goal-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2563eb, #059669); }
+
+    /* =====================================================================
+       INTERACTIVE WORKOUT PRESCRIBER ('오늘의 숙제 & 훈련 처방기')
+       ===================================================================== */
+    .prescriber-shell {
+      background: var(--bg-elevated);
+      border: 1.5px solid color-mix(in srgb, var(--road) 35%, var(--border));
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-md);
+    }
+
+    .prescriber-hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #134e4a 100%);
+      color: #f8fafc;
+      padding: 18px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .prescriber-kicker {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700;
+      color: #34d399; background: rgba(52, 211, 153, 0.14);
+      padding: 4px 10px; border-radius: 999px; margin-bottom: 6px;
+    }
+
+    .readiness-pills { display: flex; flex-wrap: wrap; gap: 7px; }
+    .r-pill {
+      background: rgba(255, 255, 255, 0.09); border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px; padding: 6px 10px; text-align: center; min-width: 72px;
+    }
+    .r-pill-val { font-size: 15px; font-weight: 800; color: #fff; line-height: 1.2; }
+    .r-pill-lbl { font-size: 10.5px; color: #94a3b8; }
+
+    .prescriber-body { padding: 18px; display: flex; flex-direction: column; gap: 16px; }
+
+    .preset-row {
+      display: flex; gap: 7px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none;
+    }
+    .preset-row::-webkit-scrollbar { display: none; }
+
+    .preset-btn {
+      border: 1px solid var(--border); background: var(--bg-subtle); color: var(--text);
+      border-radius: 999px; padding: 6px 12px; font-size: 12.5px; font-weight: 700;
+      cursor: pointer; white-space: nowrap; transition: all 0.15s ease;
+    }
+    .preset-btn:hover, .preset-btn.active {
+      background: var(--road); color: #fff; border-color: var(--road);
+    }
+
+    .rx-controls {
+      display: grid; grid-template-columns: 1fr; gap: 12px;
+      background: var(--bg-subtle); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 14px;
+    }
+
+    .rx-field { display: flex; flex-direction: column; gap: 6px; }
+    .rx-label {
+      font-size: 12px; font-weight: 700; color: var(--text-secondary);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+
+    .rx-select {
+      width: 100%; padding: 9px 11px; border-radius: 9px;
+      border: 1px solid var(--border-strong); background: var(--bg-elevated);
+      color: var(--text); font-family: inherit; font-size: 14px; font-weight: 700;
+    }
+
+    .stepper {
+      display: flex; align-items: center; gap: 6px;
+    }
+
+    .step-btn {
+      width: 36px; height: 38px; border-radius: 9px; border: 1px solid var(--border-strong);
+      background: var(--bg-elevated); color: var(--text); font-size: 16px; font-weight: 800;
+      cursor: pointer; flex-shrink: 0;
+    }
+    .step-btn:hover { border-color: var(--road); color: var(--road); }
+
+    .rx-num {
+      width: 100%; height: 38px; text-align: center; border-radius: 9px;
+      border: 1px solid var(--border-strong); background: var(--bg-elevated);
+      color: var(--text); font-family: inherit; font-size: 15px; font-weight: 800;
+    }
+
+    .cond-pills {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
+    }
+
+    .cond-btn {
+      border: 1px solid var(--border-strong); background: var(--bg-elevated);
+      color: var(--text-secondary); border-radius: 9px; padding: 8px 6px;
+      font-size: 12px; font-weight: 700; cursor: pointer; text-align: center;
+      transition: all 0.15s ease; line-height: 1.25;
+    }
+    .cond-btn.active[data-cond="good"] { background: rgba(16, 185, 129, 0.15); border-color: #10b981; color: #059669; }
+    .cond-btn.active[data-cond="normal"] { background: var(--road-soft); border-color: var(--road); color: var(--road); }
+    .cond-btn.active[data-cond="fatigued"] { background: var(--tempo-soft); border-color: var(--tempo); color: var(--tempo); }
+    [data-theme="dark"] .cond-btn.active[data-cond="good"] { color: #34d399; }
+
+    .rx-summary-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+    }
+
+    .rx-stat {
+      background: var(--bg-subtle); border: 1px solid var(--border);
+      border-radius: 11px; padding: 11px 12px;
+    }
+    .rx-stat-lbl { font-size: 11.5px; color: var(--text-muted); font-weight: 600; }
+    .rx-stat-val { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; margin-top: 2px; }
+
+    .watch-box {
+      background: var(--bg-subtle); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 13px 14px;
+    }
+
+    .watch-head {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 10px; flex-wrap: wrap; margin-bottom: 8px;
+    }
+
+    .copy-btn {
+      border: 1px solid var(--road); background: var(--road); color: #fff;
+      border-radius: 8px; padding: 5px 11px; font-size: 12px; font-weight: 700;
+      cursor: pointer; transition: opacity 0.15s ease;
+    }
+    .copy-btn:hover { opacity: 0.9; }
+
+    .watch-pre {
+      font-family: var(--font-mono); font-size: 12.5px; line-height: 1.55;
+      color: var(--text); white-space: pre-wrap; word-break: keep-all;
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      border-radius: 9px; padding: 10px 12px;
+    }
+
+    /* Segmented Tabs inside Cards */
+    .seg-tabs {
+      display: inline-flex; background: var(--bg-subtle); padding: 3px;
+      border-radius: 10px; gap: 3px; flex-wrap: wrap;
+    }
+    .seg-btn {
+      border: none; background: transparent; color: var(--text-secondary);
+      font-size: 12px; font-weight: 700; padding: 6px 11px; border-radius: 8px; cursor: pointer;
+    }
+    .seg-btn.active { background: var(--bg-elevated); color: var(--road); box-shadow: var(--shadow-sm); }
+
+    .chart-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    .chart-box { position: relative; width: 100%; height: 280px; }
+
+    .chart-callout {
+      margin-top: 12px; padding: 11px 13px; border-radius: var(--radius-md);
+      background: var(--bg-subtle); font-size: 12.5px; color: var(--text-secondary);
+      display: flex; gap: 9px; align-items: flex-start;
+    }
+    .chart-callout strong { color: var(--text); }
+
+    .discipline-summary {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px;
+    }
+    .disc-chip {
+      background: var(--bg-subtle); border-radius: 10px; padding: 8px 10px;
+      display: flex; align-items: center; justify-content: space-between; font-size: 12px;
+    }
+    .disc-name { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+    .swatch { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
+
+    /* Tables */
+    .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th {
+      text-align: left; font-size: 11.5px; font-weight: 700; color: var(--text-muted);
+      padding: 10px 10px; border-bottom: 1px solid var(--border); white-space: nowrap;
+    }
+    td { padding: 11px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    .zone-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+
+    /* Two Column Layouts */
+    .two-col { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    .buildup-track { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 12px; }
+    .buildup-step {
+      background: var(--bg-subtle); border-radius: var(--radius-md); padding: 13px; border-top: 3px solid var(--road);
+    }
+    .buildup-step.st-1 { border-top-color: #38bdf8; }
+    .buildup-step.st-2 { border-top-color: #2563eb; }
+    .buildup-step.st-3 { border-top-color: #ea580c; }
+    .buildup-pace { font-size: 20px; font-weight: 800; margin: 4px 0; }
+
+    .tt-box {
+      border: 1px solid var(--border); border-radius: var(--radius-md); padding: 15px;
+      background: var(--bg-subtle); display: flex; flex-direction: column; gap: 10px;
+    }
+    .tt-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .tt-target { font-size: 20px; font-weight: 800; color: var(--road); }
+    .tt-splits { display: flex; flex-direction: column; gap: 7px; }
+    .tt-split-row {
+      display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+      background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 9px;
+      padding: 8px 11px; font-size: 13px;
+    }
+
+    /* Load Balance Bars */
+    .load-bars { display: flex; flex-direction: column; gap: 14px; margin: 12px 0; }
+    .load-item-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; margin-bottom: 5px; }
+    .load-track { position: relative; height: 12px; border-radius: 999px; background: var(--bg-subtle); overflow: hidden; }
+    .load-target-zone {
+      position: absolute; top: 0; bottom: 0; background: rgba(148, 163, 184, 0.25);
+      border-left: 1.5px dashed var(--text-muted); border-right: 1.5px dashed var(--text-muted);
+    }
+    .load-fill { position: relative; height: 100%; border-radius: 999px; z-index: 1; }
+
+    .action-list { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 12px; }
+    .action-item {
+      background: var(--bg-subtle); border-radius: var(--radius-md); padding: 12px 14px; border-left: 3px solid var(--road);
+    }
+    .action-item.priority-high { border-left-color: var(--tempo); }
+    .action-item.priority-trail { border-left-color: var(--trail); }
+    .action-item.priority-ok { border-left-color: var(--ok); }
+    .action-title {
+      font-size: 13.5px; font-weight: 700; margin-bottom: 3px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .action-body { font-size: 12.5px; color: var(--text-secondary); }
+
+    /* Roadmap */
+    .roadmap-list { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .phase-card {
+      border: 1px solid var(--border); border-radius: var(--radius-md); padding: 15px;
+      background: var(--bg-subtle); display: flex; flex-direction: column; gap: 8px;
+    }
+    .phase-card.current {
+      background: color-mix(in srgb, var(--road) 6%, var(--bg-elevated));
+      border-color: color-mix(in srgb, var(--road) 40%, var(--border));
+    }
+    .phase-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .phase-period { font-size: 12px; font-weight: 800; color: var(--road); }
+    .phase-name { font-size: 15px; font-weight: 800; }
+    .mix-bar { display: flex; height: 10px; border-radius: 999px; overflow: hidden; gap: 1px; margin: 2px 0; }
+    .mix-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11.5px; color: var(--text-muted); }
+
+    /* Recent 10 Runs */
+    .filter-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .run-cards-mobile { display: flex; flex-direction: column; gap: 10px; }
+    .run-m-card {
+      background: var(--bg-subtle); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 12px 13px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .run-m-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .run-m-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; text-align: center; }
+    .run-m-metric { background: var(--bg-elevated); border-radius: 8px; padding: 6px 4px; }
+    .run-m-val { font-size: 14px; font-weight: 800; }
+    .run-m-lbl { font-size: 10.5px; color: var(--text-muted); }
+    .runs-table-desktop { display: none; }
+
+    .footer {
+      text-align: center; font-size: 12px; color: var(--text-muted);
+      padding-top: 12px; border-top: 1px solid var(--border);
+    }
+
+    @media (min-width: 640px) {
+      .topbar-inner { padding: 14px 24px 10px; }
+      .container { padding: 24px 24px 72px; gap: 28px; }
+      .rx-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .rx-summary-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .buildup-track { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .discipline-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .action-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .run-cards-mobile { display: none; }
+      .runs-table-desktop { display: block; }
+    }
+
+    @media (min-width: 900px) {
+      .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .kpi-card.highlight { grid-column: span 3; }
+      .rx-controls { grid-template-columns: 1.2fr 0.9fr 0.9fr 1.3fr; }
+      .chart-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .two-col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .chart-box { height: 315px; }
+      .roadmap-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (min-width: 1120px) {
+      .kpi-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+      .kpi-card.highlight { grid-column: span 6; }
+      .kpi-value { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Sticky Navigation -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-row">
+        <div class="brand">
+          <div class="brand-icon">GR</div>
+          <div>
+            <div class="brand-title">Garmin × Samsung Running Analytics</div>
+            <div class="brand-sub">
+              <span class="live-dot"></span>
+              <span id="meta-sync">기준일 로딩 중...</span>
+            </div>
+          </div>
+        </div>
+        <button class="theme-btn" id="theme-toggle" type="button" aria-label="테마 전환">
+          <span id="theme-icon">🌙</span>
+          <span id="theme-label">다크</span>
+        </button>
+      </div>
+      <nav class="nav-pills" aria-label="대시보드 섹션 이동">
+        <a class="nav-pill active" href="#sec-kpi">핵심 KPI</a>
+        <a class="nav-pill" href="#sec-prescriber">오늘의 훈련 처방기</a>
+        <a class="nav-pill" href="#sec-charts">성장 추이</a>
+        <a class="nav-pill" href="#sec-pace">페이스 가이드</a>
+        <a class="nav-pill" href="#sec-coaching">부하 진단 · 로드맵</a>
+        <a class="nav-pill" href="#sec-recent">최근 10회 기록</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- Goal Context Strip -->
+    <div class="goal-strip" id="goal-strip"></div>
+
+    <!-- 1. KPI Summary -->
+    <section id="sec-kpi">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">Section 01 · Unified Performance Overview</div>
+          <h1 class="sec-title">통합 러닝 핵심 지표 (가민 + 삼성헬스)</h1>
+        </div>
+        <div class="sec-desc" id="kpi-period-note"></div>
+      </div>
+      <div class="kpi-grid" id="kpi-grid"></div>
+    </section>
+
+    <!-- 2. Interactive '오늘의 숙제 & 훈련 처방기' -->
+    <section id="sec-prescriber">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">Interactive Coach · Daily Workout Prescriber</div>
+          <h2 class="sec-title">실시간 '오늘의 숙제 &amp; 훈련 처방기'</h2>
+        </div>
+        <div class="sec-desc">최신 10km 추정 기량(5'06"/km) + 최근 7일 피로도(11.2km · ACWR 0.7) 자동 반영</div>
+      </div>
+
+      <div class="prescriber-shell">
+        <div class="prescriber-hero">
+          <div>
+            <div class="prescriber-kicker" id="rx-hero-kicker"></div>
+            <h3 style="font-size:18px; font-weight:800; line-height:1.3;" id="rx-hero-title"></h3>
+            <p style="font-size:12.5px; color:#cbd5e1; margin-top:4px; max-width:660px;" id="rx-hero-sub"></p>
+          </div>
+          <div class="readiness-pills" id="rx-readiness-pills"></div>
+        </div>
+
+        <div class="prescriber-body">
+          <!-- Quick Presets -->
+          <div>
+            <div style="font-size:11.5px; font-weight:700; color:var(--text-muted); margin-bottom:6px;">⚡ 빠른 프리셋 선택 (원클릭)</div>
+            <div class="preset-row" id="rx-presets"></div>
+          </div>
+
+          <!-- Controls -->
+          <div class="rx-controls">
+            <div class="rx-field">
+              <label class="rx-label" for="rx-type"><span>훈련 유형</span></label>
+              <select class="rx-select" id="rx-type">
+                <option value="buildup">빌드업 러닝 (Progression)</option>
+                <option value="tempo">지속주 / 템포런 (Threshold)</option>
+                <option value="interval">인터벌 (VO2 Max)</option>
+                <option value="easy_strides">이지런 + 질주 (Strides)</option>
+                <option value="trail">트레일 지구력주 (Trail)</option>
+              </select>
+            </div>
+
+            <div class="rx-field">
+              <label class="rx-label" for="rx-main-km"><span>본 운동 거리</span><span class="tabular">km</span></label>
+              <div class="stepper">
+                <button class="step-btn" type="button" data-step="main" data-delta="-1">−</button>
+                <input class="rx-num tabular" id="rx-main-km" type="number" min="2" max="30" step="0.5" value="10" />
+                <button class="step-btn" type="button" data-step="main" data-delta="1">+</button>
+              </div>
+            </div>
+
+            <div class="rx-field">
+              <label class="rx-label" for="rx-extra-km"><span>워밍/쿨다운 이지런 추가</span><span class="tabular">km</span></label>
+              <div class="stepper">
+                <button class="step-btn" type="button" data-step="extra" data-delta="-0.5">−</button>
+                <input class="rx-num tabular" id="rx-extra-km" type="number" min="0" max="10" step="0.5" value="2" />
+                <button class="step-btn" type="button" data-step="extra" data-delta="0.5">+</button>
+              </div>
+            </div>
+
+            <div class="rx-field">
+              <div class="rx-label"><span>오늘 컨디션</span><span id="rx-cond-delta" class="tabular" style="color:var(--road)"></span></div>
+              <div class="cond-pills" id="rx-cond-pills">
+                <button class="cond-btn active" type="button" data-cond="good">양호<br><small style="font-weight:500;">최적 강도</small></button>
+                <button class="cond-btn" type="button" data-cond="normal">보통<br><small style="font-weight:500;">+6초/km</small></button>
+                <button class="cond-btn" type="button" data-cond="fatigued">피로함<br><small style="font-weight:500;">웨이트·보강 직후</small></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Real-Time Summary Strip -->
+          <div class="rx-summary-grid" id="rx-summary"></div>
+
+          <!-- Real-Time Split Table -->
+          <div class="table-wrap" style="border:1px solid var(--border); border-radius:var(--radius-md);">
+            <table>
+              <thead>
+                <tr>
+                  <th>구간</th>
+                  <th>거리</th>
+                  <th>목표 페이스</th>
+                  <th>예상 시간</th>
+                  <th>목표 심박수</th>
+                  <th>구간 핵심 큐</th>
+                </tr>
+              </thead>
+              <tbody id="rx-split-body"></tbody>
+            </table>
+          </div>
+
+          <!-- Garmin Watch Summary + Coaching Points -->
+          <div class="two-col">
+            <div class="watch-box">
+              <div class="watch-head">
+                <strong style="font-size:13.5px;">⌚ 가민 워치 워크아웃 입력용 요약</strong>
+                <button class="copy-btn" id="rx-copy-btn" type="button">📋 복사하기</button>
+              </div>
+              <pre class="watch-pre" id="rx-watch-text"></pre>
+            </div>
+            <div class="watch-box">
+              <div class="watch-head">
+                <strong style="font-size:13.5px;">🎯 오늘 훈련의 핵심 코칭 포인트</strong>
+                <span class="badge badge-road" id="rx-fatigue-badge"></span>
+              </div>
+              <div id="rx-coaching-points" style="display:flex; flex-direction:column; gap:8px; font-size:13px; color:var(--text-secondary);"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Growth Visualization Charts -->
+    <section id="sec-charts">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">Section 02 · Growth Analytics</div>
+          <h2 class="sec-title">통합 성장 추이 및 유산소 효율성 시각화</h2>
+        </div>
+        <div class="sec-desc">9/22~11/18 삼성헬스 19회 병합 완료 · 트레일 러닝은 별도 분리 표시</div>
+      </div>
+
+      <div class="chart-grid">
+        <!-- Chart 1 -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title" id="chart1-title">월별 러닝 거리 &amp; 훈련 부하</div>
+              <div class="card-sub" id="chart1-sub">로드 · 트레일 · 트레드밀 통합 거리(km) 및 월간 부하</div>
+            </div>
+            <div class="seg-tabs" role="tablist">
+              <button class="seg-btn active" data-chart1="distance" type="button">월별 거리</button>
+              <button class="seg-btn" data-chart1="mix" type="button">종목 비중(분)</button>
+            </div>
+          </div>
+          <div class="chart-box">
+            <canvas id="chartVolumeMix"></canvas>
+          </div>
+          <div class="discipline-summary" id="discipline-summary"></div>
+        </div>
+
+        <!-- Chart 2 -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title" id="chart2-title">순수 로드 유산소 효율성 (EF) 추이</div>
+              <div class="card-sub" id="chart2-sub">동일 심박 대비 스피드 향상 (3km↑ 로드 46회 · 트레일 분리)</div>
+            </div>
+            <div class="seg-tabs" role="tablist">
+              <button class="seg-btn active" data-chart2="ef" type="button">효율성(EF)</button>
+              <button class="seg-btn" data-chart2="vo2" type="button">VO2 · 10K예측</button>
+            </div>
+          </div>
+          <div class="chart-box">
+            <canvas id="chartEfficiency"></canvas>
+          </div>
+          <div class="chart-callout" id="ef-callout"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Custom Training Pace Guide -->
+    <section id="sec-pace">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">Section 03 · Personalized Pace Guide</div>
+          <h2 class="sec-title">맞춤 훈련 페이스 &amp; 레이스 운영 가이드</h2>
+        </div>
+        <div class="sec-desc" id="pace-basis-note"></div>
+      </div>
+
+      <div class="card" style="margin-bottom: 16px;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">현 시점 통합 데이터 기반 적정 훈련 페이스 존</div>
+            <div class="card-sub">안정시 심박 51 · 실측 최대심박 194 bpm(10/04 10K) · 10km 실전 추정 51'00"(5'06"/km) 기준</div>
+          </div>
+          <span class="badge badge-road">로드 평지 기준</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>훈련 존</th>
+                <th>추천 페이스</th>
+                <th>목표 심박수</th>
+                <th>가민 존</th>
+                <th>주간 비중</th>
+                <th>훈련 목적 및 핵심 큐</th>
+              </tr>
+            </thead>
+            <tbody id="pace-zone-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title" id="buildup-title">빌드업 러닝 (8~10km) 구간별 추천 페이스</div>
+              <div class="card-sub" id="buildup-sub"></div>
+            </div>
+            <span class="badge badge-tempo">주 1회 핵심 세션</span>
+          </div>
+          <div class="buildup-track" id="buildup-steps"></div>
+          <div class="chart-callout" id="buildup-tip"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">5km &amp; 10km TT(타임트라이얼) 운영 전략</div>
+              <div class="card-sub">10/04 실측 10K(53'54") 기록을 바탕으로 49분대 돌파 전략 설계</div>
+            </div>
+            <span class="badge badge-interval">목표 10K 49분대</span>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:12px;" id="tt-container"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Coaching Insights, Load Diagnosis & 2027 Roadmap -->
+    <section id="sec-coaching">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">Section 04 · Coaching &amp; 2027 Roadmap</div>
+          <h2 class="sec-title">훈련 부하 진단 &amp; 시기별 훈련 로드맵</h2>
+        </div>
+        <div class="sec-desc">2027년 4월 트레일 대회 완주 → 2027년 10km 49분대 달성</div>
+      </div>
+
+      <div class="two-col" style="margin-bottom: 16px;">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">훈련 부하 집중도 &amp; 회복 균형 진단</div>
+              <div class="card-sub" id="load-status-sub"></div>
+            </div>
+            <span class="badge badge-warn" id="load-status-badge"></span>
+          </div>
+          <div class="load-bars" id="load-bars"></div>
+          <div class="chart-callout" id="load-summary-note"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">핵심 강점 · 약점 &amp; 즉시 실행 액션 아이템</div>
+              <div class="card-sub">통합 10개월(146회 활동 · 364.4km 러닝) 분석 기반</div>
+            </div>
+            <span class="badge badge-ok">통합 검증 완료</span>
+          </div>
+          <div class="action-list" id="action-list"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">시기별 훈련 비중 로드맵 (2026.12 ~ 2027.10)</div>
+            <div class="card-sub">가을철 꾸준한 베이스(9~12월 월 37~65km)를 발판으로 4월 트레일과 10km 49분대 동시 공략</div>
+          </div>
+          <div class="mix-legend">
+            <span><span class="swatch" style="display:inline-block;background:var(--road);margin-right:4px;"></span>로드 이지</span>
+            <span><span class="swatch" style="display:inline-block;background:var(--tempo);margin-right:4px;"></span>로드 역치·스피드</span>
+            <span><span class="swatch" style="display:inline-block;background:var(--trail);margin-right:4px;"></span>트레일·언덕</span>
+            <span><span class="swatch" style="display:inline-block;background:var(--strength);margin-right:4px;"></span>보강(헬스·수영·테니스)</span>
+          </div>
+        </div>
+        <div class="roadmap-list" id="roadmap-list"></div>
+      </div>
+    </section>
+
+    <!-- 6. Recent 10 Major Running Sessions -->
+    <section id="sec-recent">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">최근 10개 주요 러닝 세션 상세 기록</div>
+            <div class="card-sub">가민 + 삼성헬스 통합 · 3km 이상 주요 러닝 (최신순)</div>
+          </div>
+          <div class="filter-row" id="run-filters">
+            <button class="seg-btn active" data-filter="all" type="button">전체 (10)</button>
+            <button class="seg-btn" data-filter="road_run" type="button">로드</button>
+            <button class="seg-btn" data-filter="trail_run" type="button">트레일</button>
+            <button class="seg-btn" data-filter="treadmill_run" type="button">트레드밀</button>
+          </div>
+        </div>
+
+        <div class="run-cards-mobile" id="recent-runs-mobile"></div>
+
+        <div class="table-wrap runs-table-desktop">
+          <table>
+            <thead>
+              <tr>
+                <th>날짜</th>
+                <th>소스 / 종목</th>
+                <th>거리</th>
+                <th>시간</th>
+                <th>평균 페이스</th>
+                <th>평균 심박 (최대)</th>
+                <th>케이던스</th>
+                <th>효율성 (EF)</th>
+                <th>부하 / 고도</th>
+              </tr>
+            </thead>
+            <tbody id="recent-runs-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer" id="footer-note"></footer>
+  </main>
+
+  <!-- =========================================================================
+       [업데이트 영역 시작] 최신 가민 + 삼성헬스 통합 데이터 & 코칭 코멘트
+       향후 데이터 갱신 시 DASHBOARD_DATA 객체만 수정하면 전체 UI/차트/처방기가 자동 반영됩니다.
+       ========================================================================= -->
+  <script id="garmin-data">
+    const DASHBOARD_DATA = {
+      meta: {
+        updatedDate: "2026-12-20",
+        dataRange: "2026.03.01 ~ 2026.12.19",
+        totalActivities: 146,
+        garminActivities: 127,
+        samsungMergedRuns: 19,
+        totalRunActivities: 70,
+        deviceLabel: "Garmin Forerunner 265 + Samsung Health (9/22~11/18 병합)",
+        goals: [
+          { badge: "주 목표", cls: "badge-road", text: "2027년 10km 49분대 달성 (4'54\"/km 이하)" },
+          { badge: "부 목표", cls: "badge-trail", text: "2027년 4월 트레일 러닝 대회 완주" },
+          { badge: "데이터 통합", cls: "badge-samsung", text: "Garmin 127건 + Samsung Health 19건(9/22~11/18)" }
+        ]
+      },
+
+      kpi: {
+        periodNote: "가민+삼성헬스 통합 집계 · 전체 러닝 70회 364.4km (순수 로드 328.3km · 트레일 6.2km · 트레드밀 30.0km)",
+        dist30d: {
+          totalKm: 61.8,
+          roadKm: 51.5,
+          trailKm: 6.2,
+          treadKm: 4.2,
+          sessions: 7
+        },
+        dist90d: {
+          totalKm: 173.7,
+          roadKm: 159.3,
+          trailKm: 6.2,
+          treadKm: 8.3,
+          sessions: 27,
+          note180d: "최근 180일 232.8km (삼성헬스 9/22~11/18 107.6km 복구)"
+        },
+        roadAvgPace30d: "6'27\"",
+        roadAvgPace90d: "6'35\"",
+        roadAvgHR30d: 147,
+        roadAvgHR90d: 149,
+        restingHR: 51,
+        maxHR: 194,
+        roadAvgCad30d: 176,
+        roadAvgCad90d: 173,
+        vo2Current: 52,
+        vo2Precise: 51.7,
+        vo2Start: 43,
+        vo2Peak: 55,
+        ef30d: 1.052,
+        ef90d: 1.017,
+        efSpring: 0.916,
+        efGainPct: "+14.8%",
+        race10k: {
+          realisticEst: "51'00\"",
+          realisticPace: "5'06\"/km",
+          realisticPaceSec: 306,
+          targetTime: "49'00\"",
+          targetPace: "4'54\"/km",
+          gapSecPerKm: 12,
+          gapLabel: "-12초/km 단축 필요",
+          progressPct: 84,
+          samsung10kProof: "53'54\" (26.10.04 9.94km @ HR 179)",
+          garminPred: "44'24\" (4'26\"/km)",
+          bestRecorded10k: "49'42\" (26.09.13 18km 중 기록)",
+          comment: "10월 4일 삼성헬스 실측 10km(53'54\" · 5'25\"/km @ HR 179/194)로 5월(60'18\") 대비 이미 6분 이상 단축한 것이 확인되었습니다. 이후 10~12월 150km+ 꾸준한 유산소 누적으로 EF가 1.017→1.052까지 올라와 현 시점 실전 추정치는 51분대(5'06\"/km)입니다. 주 1회 역치(Z4) 자극만 보강하면 49분대(4'54\"/km) 돌파가 가시권입니다."
+        }
+      },
+
+      // Prescriber Engine Input (Driven by latest unified 10K estimate + 7-day fatigue)
+      prescriberConfig: {
+        dateLabel: "2026-12-20 (일) · 실시간 컨디션 연동",
+        heroTitle: "오늘의 숙제 & 맞춤 훈련 처방기",
+        heroSub: "최근 7일 러닝 11.2km(ACWR 0.7 · 저피로), 오늘 훈련 준비도 83(HIGH) · 수면 95점 · 바디배터리 100 상태입니다. 훈련 종류와 거리를 선택하면 내 최신 추정 10K 기량(5'06\"/km)에 맞춰 구간별 페이스·시간·심박을 즉시 계산합니다.",
+        readiness: [
+          { val: "83", lbl: "훈련 준비도" },
+          { val: "95점", lbl: "수면 9h 56m" },
+          { val: "100", lbl: "바디배터리" },
+          { val: "11.2km", lbl: "최근 7일 거리" },
+          { val: "낮음", lbl: "7일 피로도" }
+        ],
+        base10kPaceSec: 306, // 5'06"/km realistic current 10K pace
+        rhr: 51,
+        maxHr: 194,
+        sevenDayKm: 11.2,
+        acwr: 0.7,
+        aerobicHighShortage: true,
+        presets: [
+          { id: "p1", label: "🔥 10km 빌드업 + 2km 이지런", type: "buildup", mainKm: 10, extraKm: 2, cond: "good" },
+          { id: "p2", label: "⚡ 오늘 추천: 8km 빌드업 + 1km 쿨다운", type: "buildup", mainKm: 8, extraKm: 1, cond: "good" },
+          { id: "p3", label: "🎯 6km 템포런 + 3km 이지런", type: "tempo", mainKm: 6, extraKm: 3, cond: "good" },
+          { id: "p4", label: "💨 인터벌 5km + 3km 이지런", type: "interval", mainKm: 5, extraKm: 3, cond: "good" },
+          { id: "p5", label: "🌿 8km 이지런 + 질주 (피로 시)", type: "easy_strides", mainKm: 8, extraKm: 0, cond: "fatigued" },
+          { id: "p6", label: "⛰️ 10km 트레일 지구력주", type: "trail", mainKm: 10, extraKm: 0, cond: "good" }
+        ]
+      },
+
+      monthlySeries: [
+        { month: "2026-03", label: "26.03", roadKm: 20.4, trailKm: 0.0, treadKm: 5.1, roadMin: 211, trailMin: 0, strengthMin: 421, swimMin: 60, tennisMin: 602, otherMin: 470, load: 1778, avgEF: 0.896, avgVO2: 43.7, pred10kSec: 2783 },
+        { month: "2026-04", label: "26.04", roadKm: 16.6, trailKm: 0.0, treadKm: 6.6, roadMin: 165, trailMin: 0, strengthMin: 283, swimMin: 0, tennisMin: 272, otherMin: 35, load: 997, avgEF: 0.951, avgVO2: 45.5, pred10kSec: 2917 },
+        { month: "2026-05", label: "26.05", roadKm: 65.8, trailKm: 0.0, treadKm: 0.0, roadMin: 482, trailMin: 143, strengthMin: 116, swimMin: 16, tennisMin: 237, otherMin: 0, load: 1683, avgEF: 0.916, avgVO2: 45.2, pred10kSec: 2946 },
+        { month: "2026-06", label: "26.06", roadKm: 17.2, trailKm: 0.0, treadKm: 0.0, roadMin: 117, trailMin: 199, strengthMin: 256, swimMin: 0, tennisMin: 375, otherMin: 93, load: 820, avgEF: 0.956, avgVO2: 46.0, pred10kSec: 2861 },
+        { month: "2026-07", label: "26.07", roadKm: 21.1, trailKm: 0.0, treadKm: 9.7, roadMin: 255, trailMin: 0, strengthMin: 273, swimMin: 31, tennisMin: 365, otherMin: 44, load: 1419, avgEF: 0.955, avgVO2: 48.2, pred10kSec: 2953 },
+        { month: "2026-08", label: "26.08", roadKm: 10.0, trailKm: 0.0, treadKm: 0.3, roadMin: 105, trailMin: 0, strengthMin: 47, swimMin: 32, tennisMin: 268, otherMin: 0, load: 449, avgEF: 0.978, avgVO2: 49.0, pred10kSec: 2989 },
+        { month: "2026-09", label: "26.09", roadKm: 37.0, trailKm: 0.0, treadKm: 0.0, roadMin: 229, trailMin: 0, strengthMin: 0, swimMin: 0, tennisMin: 0, otherMin: 0, load: 253, avgEF: 1.088, avgVO2: 54.0, pred10kSec: 2522 },
+        { month: "2026-10", label: "26.10", roadKm: 60.7, trailKm: 0.0, treadKm: 4.1, roadMin: 426, trailMin: 0, strengthMin: 0, swimMin: 0, tennisMin: 0, otherMin: 0, load: null, avgEF: 1.017, avgVO2: null, pred10kSec: null },
+        { month: "2026-11", label: "26.11", roadKm: 38.0, trailKm: 0.0, treadKm: 0.0, roadMin: 243, trailMin: 0, strengthMin: 0, swimMin: 0, tennisMin: 0, otherMin: 0, load: 149, avgEF: 1.054, avgVO2: 54.5, pred10kSec: 2619 },
+        { month: "2026-12", label: "26.12", roadKm: 41.5, trailKm: 6.2, treadKm: 4.2, roadMin: 307, trailMin: 63, strengthMin: 133, swimMin: 0, tennisMin: 0, otherMin: 0, load: 797, avgEF: 1.019, avgVO2: 53.6, pred10kSec: 2664 }
+      ],
+
+      disciplineTotals: [
+        { name: "로드·트레드밀", color: "#2563eb", sessions: 69, hours: 42.3, pct: 34.4 },
+        { name: "트레일·하이킹", color: "#059669", sessions: 3, hours: 6.7, pct: 5.5 },
+        { name: "헬스·HIIT", color: "#7c3aed", sessions: 33, hours: 25.5, pct: 20.7 },
+        { name: "테니스", color: "#ca8a04", sessions: 22, hours: 35.3, pct: 28.7 },
+        { name: "수영", color: "#0891b2", sessions: 5, hours: 2.3, pct: 1.9 },
+        { name: "기타 보강", color: "#94a3b8", sessions: 14, hours: 10.7, pct: 8.7 }
+      ],
+
+      // Unified Pure Road EF Series (46 outdoor road runs >= 3.0km: Garmin 31 + Samsung 15)
+      roadEfficiencyPoints: [
+        { date: "2026-03-16", label: "03/16", source: "garmin", km: 5.09, pace: "7'18\"", hr: 149, ef: 0.920, norm150: "7'15\"" },
+        { date: "2026-03-21", label: "03/21", source: "garmin", km: 10.00, pace: "7'02\"", hr: 164, ef: 0.868, norm150: "7'41\"" },
+        { date: "2026-03-31", label: "03/31", source: "garmin", km: 4.11, pace: "6'13\"", hr: 172, ef: 0.935, norm150: "7'08\"" },
+        { date: "2026-04-01", label: "04/01", source: "garmin", km: 3.21, pace: "7'36\"", hr: 149, ef: 0.884, norm150: "7'32\"" },
+        { date: "2026-04-02", label: "04/02", source: "garmin", km: 3.10, pace: "6'28\"", hr: 157, ef: 0.985, norm150: "6'46\"" },
+        { date: "2026-04-06", label: "04/06", source: "garmin", km: 4.05, pace: "6'29\"", hr: 163, ef: 0.947, norm150: "7'02\"" },
+        { date: "2026-04-23", label: "04/23", source: "garmin", km: 6.20, pace: "6'25\"", hr: 160, ef: 0.975, norm150: "6'50\"" },
+        { date: "2026-05-01", label: "05/01", source: "garmin", km: 4.39, pace: "8'47\"", hr: 130, ef: 0.876, norm150: "7'37\"" },
+        { date: "2026-05-03", label: "05/03", source: "garmin", km: 5.01, pace: "6'09\"", hr: 168, ef: 0.967, norm150: "6'54\"" },
+        { date: "2026-05-05", label: "05/05", source: "garmin", km: 6.01, pace: "8'23\"", hr: 142, ef: 0.840, norm150: "7'56\"" },
+        { date: "2026-05-15", label: "05/15", source: "garmin", km: 7.01, pace: "7'53\"", hr: 141, ef: 0.901, norm150: "7'24\"" },
+        { date: "2026-05-16", label: "05/16", source: "garmin", km: 12.13, pace: "8'46\"", hr: 135, ef: 0.845, norm150: "7'53\"" },
+        { date: "2026-05-23", label: "05/23", source: "garmin", km: 10.01, pace: "6'02\"", hr: 168, ef: 0.987, norm150: "6'45\"" },
+        { date: "2026-05-25", label: "05/25", source: "garmin", km: 4.01, pace: "7'59\"", hr: 139, ef: 0.902, norm150: "7'23\"" },
+        { date: "2026-05-28", label: "05/28", source: "garmin", km: 4.03, pace: "6'42\"", hr: 147, ef: 1.015, norm150: "6'34\"" },
+        { date: "2026-05-30", label: "05/30", source: "garmin", km: 9.97, pace: "5'54\"", hr: 175, ef: 0.970, norm150: "6'52\"" },
+        { date: "2026-06-12", label: "06/12", source: "garmin", km: 8.15, pace: "6'38\"", hr: 157, ef: 0.960, norm150: "6'57\"" },
+        { date: "2026-06-18", label: "06/18", source: "garmin", km: 4.01, pace: "8'01\"", hr: 143, ef: 0.873, norm150: "7'38\"" },
+        { date: "2026-06-22", label: "06/22", source: "garmin", km: 5.07, pace: "6'02\"", hr: 162, ef: 1.024, norm150: "6'31\"" },
+        { date: "2026-07-03", label: "07/03", source: "garmin", km: 5.21, pace: "7'27\"", hr: 142, ef: 0.944, norm150: "7'04\"" },
+        { date: "2026-07-16", label: "07/16", source: "garmin", km: 5.05, pace: "6'52\"", hr: 152, ef: 0.957, norm150: "6'58\"" },
+        { date: "2026-07-26", label: "07/26", source: "garmin", km: 6.23, pace: "6'31\"", hr: 165, ef: 0.930, norm150: "7'10\"" },
+        { date: "2026-08-04", label: "08/04", source: "garmin", km: 4.01, pace: "6'39\"", hr: 156, ef: 0.963, norm150: "6'55\"" },
+        { date: "2026-08-10", label: "08/10", source: "garmin", km: 3.58, pace: "6'15\"", hr: 164, ef: 0.977, norm150: "6'49\"" },
+        { date: "2026-09-13", label: "09/13", source: "garmin", km: 18.01, pace: "4'59\"", hr: 155, ef: 1.295, norm150: "5'09\"" },
+        { date: "2026-09-24", label: "09/24", source: "samsung", km: 10.29, pace: "7'06\"", hr: 153, ef: 0.920, norm150: "7'15\"" },
+        { date: "2026-09-27", label: "09/27", source: "samsung", km: 5.20, pace: "7'10\"", hr: 141, ef: 0.989, norm150: "6'44\"" },
+        { date: "2026-09-30", label: "09/30", source: "samsung", km: 3.53, pace: "8'04\"", hr: 129, ef: 0.960, norm150: "6'57\"" },
+        { date: "2026-10-01", label: "10/01", source: "samsung", km: 4.45, pace: "6'13\"", hr: 151, ef: 1.064, norm150: "6'16\"" },
+        { date: "2026-10-04", label: "10/04", source: "samsung", km: 9.94, pace: "5'25\"", hr: 179, ef: 1.031, norm150: "6'28\"" },
+        { date: "2026-10-05", label: "10/05", source: "samsung", km: 9.69, pace: "6'36\"", hr: 151, ef: 1.003, norm150: "6'39\"" },
+        { date: "2026-10-10", label: "10/10", source: "samsung", km: 4.94, pace: "6'56\"", hr: 155, ef: 0.930, norm150: "7'10\"" },
+        { date: "2026-10-14", label: "10/14", source: "samsung", km: 3.32, pace: "6'53\"", hr: 140, ef: 1.037, norm150: "6'26\"" },
+        { date: "2026-10-18", label: "10/18", source: "samsung", km: 10.52, pace: "5'49\"", hr: 147, ef: 1.168, norm150: "5'42\"" },
+        { date: "2026-10-25", label: "10/25", source: "samsung", km: 6.01, pace: "6'56\"", hr: 143, ef: 1.009, norm150: "6'36\"" },
+        { date: "2026-10-27", label: "10/27", source: "samsung", km: 7.10, pace: "6'53\"", hr: 146, ef: 0.996, norm150: "6'42\"" },
+        { date: "2026-11-03", label: "11/03", source: "samsung", km: 6.11, pace: "6'25\"", hr: 152, ef: 1.027, norm150: "6'29\"" },
+        { date: "2026-11-09", label: "11/09", source: "samsung", km: 6.56, pace: "6'21\"", hr: 158, ef: 0.998, norm150: "6'41\"" },
+        { date: "2026-11-13", label: "11/13", source: "samsung", km: 6.70, pace: "7'02\"", hr: 148, ef: 0.960, norm150: "6'57\"" },
+        { date: "2026-11-16", label: "11/16", source: "samsung", km: 4.38, pace: "6'20\"", hr: 156, ef: 1.013, norm150: "6'35\"" },
+        { date: "2026-11-19", label: "11/19", source: "garmin", km: 4.33, pace: "6'34\"", hr: 143, ef: 1.065, norm150: "6'16\"" },
+        { date: "2026-11-21", label: "11/21", source: "garmin", km: 9.96, pace: "5'55\"", hr: 139, ef: 1.215, norm150: "5'29\"" },
+        { date: "2026-12-06", label: "12/06", source: "garmin", km: 12.35, pace: "6'36\"", hr: 154, ef: 0.983, norm150: "6'47\"" },
+        { date: "2026-12-11", label: "12/11", source: "garmin", km: 10.10, pace: "7'02\"", hr: 148, ef: 0.960, norm150: "6'57\"" },
+        { date: "2026-12-13", label: "12/13", source: "garmin", km: 12.02, pace: "6'00\"", hr: 148, ef: 1.126, norm150: "5'55\"" },
+        { date: "2026-12-19", label: "12/19", source: "garmin", km: 7.02, pace: "6'51\"", hr: 145, ef: 1.008, norm150: "6'37\"" }
+      ],
+
+      trailSeparatedPoints: [
+        { date: "2026-12-04", label: "12/04", source: "garmin", km: 6.18, pace: "10'07\"", hr: 151, ef: 0.654, elev: 373, cad: 125 }
+      ],
+
+      efComment: "<strong>4개월 연속 EF 1.0+ 안착으로 성장 완벽 입증:</strong> 9/22~11/18 삼성헬스 15회 로드 기록을 병합한 결과, 봄(3~5월) 평균 EF <strong>0.916</strong> → 여름(6~8월) <strong>0.960</strong> → 가을(9~11월) <strong>1.037</strong> → 최근 30일 <strong>1.052(+14.8%)</strong>로 공백 없이 우상향했습니다. 10/18(10.5km 5'49\" @ 147bpm)과 12/13(12km 6'00\" @ 148bpm) 모두 140대 심박에서 5분 후반~6분 페이스를 소화 중입니다.",
+
+      paceGuide: {
+        basisNote: "RHR 51 · MaxHR 194 · 10/04 실측 10K(53'54\") + 최근 EF 1.052 반영 (현재 추정 10K 51'00\")",
+        zones: [
+          {
+            name: "회복 런 (Recovery)",
+            color: "#38bdf8",
+            pace: "6'50\" ~ 7'20\"/km",
+            hr: "130 ~ 142 bpm",
+            garminZone: "Z2 ~ Z3 하단",
+            share: "15%",
+            purpose: "피로 회복 및 관절 보호 · 어제(12/19 6'51\" @ 145bpm) 수준의 편안한 호흡"
+          },
+          {
+            name: "이지 / 유산소 베이스 (Easy)",
+            color: "#2563eb",
+            pace: "6'05\" ~ 6'40\"/km",
+            hr: "140 ~ 153 bpm",
+            garminZone: "Z3 (유산소 베이스)",
+            share: "55%",
+            purpose: "가을~겨울 EF 상승의 원동력 · 10/18·12/13처럼 145~150bpm 안정 유지"
+          },
+          {
+            name: "지속주 / 마라톤 페이스 (Steady)",
+            color: "#10b981",
+            pace: "5'25\" ~ 5'45\"/km",
+            hr: "154 ~ 166 bpm",
+            garminZone: "Z3 상단 ~ Z4 하단",
+            share: "15%",
+            purpose: "10/04 실측 페이스(5'25\")를 편안하게 만드는 유산소 상단 근지구력 구간"
+          },
+          {
+            name: "템포 / 젖산역치 런 (Threshold)",
+            color: "#ea580c",
+            pace: "5'00\" ~ 5'15\"/km",
+            hr: "167 ~ 178 bpm",
+            garminZone: "Z4 (고강도 유산소)",
+            share: "10%",
+            purpose: "현재 가장 부족한 Aerobic High 보완 · 10km 49분대(4'54\") 진입의 핵심 열쇠"
+          },
+          {
+            name: "인터벌 / VO2 Max",
+            color: "#e11d48",
+            pace: "4'32\" ~ 4'48\"/km",
+            hr: "179 ~ 190 bpm",
+            garminZone: "Z5 (최대 유산소)",
+            share: "5%",
+            purpose: "400m×8 또는 800m×5 (휴식 90초~2분) · 스피드 여유폭 및 폼 효율 극대화"
+          }
+        ],
+        buildup: {
+          title: "빌드업 러닝 (8~10km) 구간별 추천 페이스",
+          sub: "10km 기준 예상 완주 57~59분 · 고강도 유산소(Z4) 부족을 가장 안전하게 채우는 핵심 훈련",
+          steps: [
+            {
+              cls: "st-1",
+              stage: "초반 (0 ~ 3km)",
+              pace: "6'20\" ~ 6'35\"",
+              hr: "138 ~ 148 bpm",
+              cue: "여유롭게 시작하며 케이던스 176+ 세팅. 초반 힘 비축이 후반 역치 구간의 열쇠"
+            },
+            {
+              cls: "st-2",
+              stage: "중반 (3 ~ 7km)",
+              pace: "5'35\" ~ 5'50\"",
+              hr: "152 ~ 165 bpm",
+              cue: "매 km 5~10초씩 매끄럽게 가속. 10/18(5'49\")·12/13(5'55\") 리듬 유지"
+            },
+            {
+              cls: "st-3",
+              stage: "후반 (7 ~ 10km)",
+              pace: "5'00\" ~ 5'15\"",
+              hr: "167 ~ 179 bpm",
+              cue: "마지막 1~2km는 목표 10K 페이스(4'55\"~5'05\") 터치! 팔치기로 피치 180+ 유지"
+            }
+          ],
+          tip: "<strong>빌드업 활용 팁:</strong> 위 '오늘의 숙제 &amp; 훈련 처방기'에서 <strong>10km 빌드업 + 2km 이지런</strong> 프리셋을 누르면 워밍/쿨다운까지 포함된 정확한 구간별 시간과 가민 워치 입력 텍스트가 즉시 계산됩니다."
+        },
+        ttStrategies: [
+          {
+            name: "5km TT (중간 점검 · 1월 말 목표)",
+            badge: "현 기량 검증용",
+            target: "23'45\" ~ 24'15\" (평균 4'45\" ~ 4'51\"/km)",
+            splits: [
+              { seg: "1 ~ 2km (컨트롤)", val: "4'50\" ~ 4'55\"/km · HR 165~174" },
+              { seg: "3 ~ 4km (인내 구간)", val: "4'45\" ~ 4'49\"/km · HR 176~184" },
+              { seg: "마지막 1km (올인)", val: "4'32\" ~ 4'40\"/km · HR 185~193" }
+            ],
+            note: "후반 전략: 10/04 10K(5'25\"/km @ 최대심박 194)에서 입증된 심박 여유(190+)를 믿고 3.5km 고비를 피치(184+)로 버티세요. 5km 23분대 진입 시 10km 49분대 조건의 절반이 완성됩니다."
+          },
+          {
+            name: "10km TT / 목표 레이스 (49분대)",
+            badge: "2027 최종 목표 · 4'54\"/km 이하",
+            target: "48'55\" ~ 49'30\" (평균 4'53\" ~ 4'57\"/km)",
+            splits: [
+              { seg: "0 ~ 3km (보수적 진입)", val: "4'58\" ~ 5'03\"/km · HR 160~168" },
+              { seg: "3 ~ 7km (크루즈 고정)", val: "4'53\" ~ 4'57\"/km · HR 170~178" },
+              { seg: "7 ~ 9km (역치 버티기)", val: "4'48\" ~ 4'53\"/km · HR 179~186" },
+              { seg: "9 ~ 10km (피니시 킥)", val: "4'38\" ~ 4'45\"/km · HR 187~194" }
+            ],
+            note: "후반 전략: 5km 통과를 24'50\" 안팎으로 끊는 보수적 네거티브 스플릿이 핵심입니다. 10/04 10K(53'54\") 대비 km당 약 30초를 당겨야 하므로 2027년 상반기 50분대 → 하반기 49분대 2단계 돌파를 권장합니다."
+          }
+        ]
+      },
+
+      loadDiagnosis: {
+        statusSub: "2026.12.20 가민 트레이닝 상태 · 급성 부하 228 / 만성 부하 303 (ACWR 0.7)",
+        statusBadge: "고강도 유산소 부족 · 꾸준한 베이스 유지 중",
+        bars: [
+          { label: "저강도 유산소 (Aerobic Low)", value: 730, min: 219, max: 481, scaleMax: 850, color: "#2563eb", statusText: "730 (권장 219~481 · 매우 충분)" },
+          { label: "고강도 유산소 (Aerobic High)", value: 196, min: 262, max: 525, scaleMax: 850, color: "#ea580c", statusText: "196 (권장 262~525 · 부족 ⚠️)" },
+          { label: "무산소 (Anaerobic)", value: 129, min: 0, max: 262, scaleMax: 850, color: "#7c3aed", statusText: "129 (권장 0~262 · 적정 ✓)" }
+        ],
+        summaryNote: "<strong>통합 진단 요약:</strong> 삼성헬스 데이터를 병합해 보니 9~12월 내내 <strong>월 37~65km(최근 90일 173.7km)</strong>를 쉼 없이 달려온 엄청난 꾸준함이 드러났습니다! 다만 10/04 10K 이후 최근 2개월간 대부분 6분대 저강도 베이스에만 집중해 가민상 <strong>Aerobic High(Z4) 부족</strong>이 뜬 상태입니다. 주 1회 빌드업/템포만 얹어주면 기록이 한 단계 급상승할 구간입니다.",
+        actions: [
+          {
+            cls: "priority-high",
+            tag: "최우선",
+            title: "주 1회 고강도 유산소(Z4 · 5'00\"~5'15\") 고정",
+            body: "빌드업 러닝 후반 3km 또는 20분 템포런을 매주 1회 배치해 부족한 Aerobic High 부하(196→300+)를 채우세요."
+          },
+          {
+            cls: "",
+            tag: "볼륨",
+            title: "월간 60km → 100~120km(주 25~30km) 안정화",
+            body: "10월(64.8km)과 12월(51.9km 진행 중)에 이미 기반을 만들었습니다. 주 3~4회 패턴으로 주간 28~32km만 유지해도 10K·트레일 모두 탄탄해집니다."
+          },
+          {
+            cls: "priority-trail",
+            tag: "트레일",
+            title: "격주 1회 누적고도 300~500m 산악주 + 하체 편심 보강",
+            body: "11/13 언덕(+152m)과 12/04 트레일(+373m) 감각을 이어가며, 헬스 시 스플릿 스쿼트·카프레이즈로 내리막 근육을 준비하세요."
+          },
+          {
+            cls: "priority-ok",
+            tag: "강점 유지",
+            title: "4개월 연속 EF 1.0+ & 안정적 케이던스(175+)",
+            body: "봄 이후 10개월간 부상 없이 러닝+헬스+테니스+수영 균형을 잘 지켰습니다. 고강도 러닝 전날만 강한 하체 웨이트를 피해 회복 품질을 높이세요."
+          }
+        ]
+      },
+
+      roadmapPhases: [
+        {
+          current: true,
+          period: "Phase 1 · 2026.12 ~ 2027.01 (6주)",
+          name: "동계 유산소 굳히기 & 역치(Z4) 자극 복원",
+          goal: "주간 25~30km 정착 · Aerobic High 정상화 · 1월 말 5km TT 23분대 점검",
+          mix: { easy: 50, speed: 20, trail: 15, cross: 15 },
+          detail: "9~12월 쌓은 탄탄한 베이스 위에 주 1회 빌드업/템포(5'05\"~5'15\")를 고정 배치. 격주 1회 언덕·트레일과 주 1~2회 하체·코어 보강 병행."
+        },
+        {
+          current: false,
+          period: "Phase 2 · 2027.02 ~ 2027.03 (8주)",
+          name: "트레일 특화 빌드업 & 업힐·다운힐 근지구력",
+          goal: "주간 30~38km · 주간 상승고도 500~800m 적응 · 10K 50분대 유지",
+          mix: { easy: 35, speed: 15, trail: 35, cross: 15 },
+          detail: "주말 트레일 10~16km(베스트·보급 테스트 포함) 점진 확대. 평일 1회는 로드 템포런(5'00\"~5'10\")으로 스피드 손실 방지, 수영으로 관절 회복."
+        },
+        {
+          current: false,
+          period: "Phase 3 · 2027.04 (4주)",
+          name: "2027년 4월 트레일 러닝 대회 테이퍼링 & 완주",
+          goal: "부상 없는 트레일 대회 완주 · 대회 후 10일 완전 회복 및 로드 전환",
+          mix: { easy: 45, speed: 10, trail: 30, cross: 15 },
+          detail: "대회 10일 전부터 볼륨 35% 감량(테이퍼링). 완주 직후 1주일은 수영·가벼운 조깅·스트레칭으로 내리막 미세 근손상 완전 회복."
+        },
+        {
+          current: false,
+          period: "Phase 4 · 2027.05 ~ 2027.08 (16주)",
+          name: "10km 49분대 전용 스피드·젖산역치 집중기",
+          goal: "주간 35~42km · 5km TT 22'50\" 이하 · 4'54\"/km 레이스 페이스 내재화",
+          mix: { easy: 50, speed: 30, trail: 5, cross: 15 },
+          detail: "주 2회 포인트 세션(① 크루즈 인터벌 1km×5~6 @ 4'45\"~4'50\" ② 템포/빌드업 8~10km @ 4'58\"~5'08\"). 여름철엔 새벽·트레드밀·수영으로 열스트레스 관리."
+        },
+        {
+          current: false,
+          period: "Phase 5 · 2027.09 ~ 2027.10 (6주)",
+          name: "10km 대회 피킹 & 49분대 돌파",
+          goal: "10km 공식 대회 48분 후반 ~ 49분 초반 (4'50\"~4'54\"/km) 달성!",
+          mix: { easy: 55, speed: 25, trail: 5, cross: 15 },
+          detail: "대회 4주 전 8km 레이스 페이스 리허설(4'54\"/km). 2주 전 테이퍼링 + 400m 스트라이드로 탄력 극대화 → 네거티브 스플릿 49분대 완주!"
+        }
+      ],
+
+      recentRuns: [
+        { date: "2026-12-19", source: "garmin", type: "로드 러닝", typeKey: "road_run", km: 7.02, min: 48.0, pace: "6'51\"", hr: 145, maxHr: 158, cad: 176, ef: 1.01, load: 62, elev: 27 },
+        { date: "2026-12-15", source: "garmin", type: "트레드밀", typeKey: "treadmill_run", km: 4.17, min: 33.7, pace: "8'05\"", hr: 151, maxHr: 162, cad: 164, ef: 0.82, load: 98, elev: 0 },
+        { date: "2026-12-13", source: "garmin", type: "로드 러닝", typeKey: "road_run", km: 12.02, min: 72.1, pace: "6'00\"", hr: 148, maxHr: 163, cad: 177, ef: 1.13, load: 137, elev: 10 },
+        { date: "2026-12-11", source: "garmin", type: "로드 러닝", typeKey: "road_run", km: 10.10, min: 71.1, pace: "7'02\"", hr: 148, maxHr: 186, cad: 169, ef: 0.96, load: 132, elev: 27 },
+        { date: "2026-12-06", source: "garmin", type: "로드 러닝", typeKey: "road_run", km: 12.35, min: 81.6, pace: "6'36\"", hr: 154, maxHr: 180, cad: 178, ef: 0.98, load: 112, elev: 13 },
+        { date: "2026-12-04", source: "garmin", type: "트레일 러닝", typeKey: "trail_run", km: 6.18, min: 62.6, pace: "10'07\"", hr: 151, maxHr: 185, cad: 125, ef: 0.65, load: 116, elev: 373 },
+        { date: "2026-11-21", source: "garmin", type: "로드 러닝", typeKey: "road_run", km: 9.96, min: 59.0, pace: "5'55\"", hr: 139, maxHr: 167, cad: 178, ef: 1.22, load: 98, elev: 47 },
+        { date: "2026-11-19", source: "garmin", type: "로드 러닝", typeKey: "road_run", km: 4.33, min: 28.4, pace: "6'34\"", hr: 143, maxHr: 164, cad: 179, ef: 1.07, load: 51, elev: 22 },
+        { date: "2026-11-16", source: "samsung", type: "로드 러닝", typeKey: "road_run", km: 4.38, min: 27.7, pace: "6'20\"", hr: 156, maxHr: 185, cad: 169, ef: 1.01, load: null, elev: 28 },
+        { date: "2026-11-13", source: "samsung", type: "로드 러닝", typeKey: "road_run", km: 6.70, min: 47.2, pace: "7'02\"", hr: 148, maxHr: 172, cad: 170, ef: 0.96, load: null, elev: 152 }
+      ]
+    };
+  </script>
+  <!-- =========================================================================
+       [업데이트 영역 끝]
+       ========================================================================= -->
+
+  <!-- =========================================================================
+       DASHBOARD & INTERACTIVE PRESCRIBER ENGINE (데이터와 완전 분리)
+       ========================================================================= -->
+  <script id="dashboard-engine">
+    (() => {
+      const D = DASHBOARD_DATA;
+      let chartVolume = null;
+      let chartEF = null;
+      let chart1Mode = "distance";
+      let chart2Mode = "ef";
+      let activeRunFilter = "all";
+
+      // Format helpers
+      const fmtPace = (sec) => {
+        if (sec == null || !isFinite(sec)) return "-";
+        let m = Math.floor(sec / 60);
+        let s = Math.round(sec % 60);
+        if (s === 60) { m++; s = 0; }
+        return `${m}'${String(s).padStart(2, "0")}"`;
+      };
+
+      const fmtDuration = (totalSec) => {
+        const s = Math.max(0, Math.round(totalSec));
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const rem = s % 60;
+        if (h > 0) return `${h}시간 ${m}분`;
+        if (rem === 0) return `${m}분`;
+        return `${m}분 ${String(rem).padStart(2, "0")}초`;
+      };
+
+      const badgeClassForType = (typeKey) => {
+        if (typeKey === "road_run") return "badge-road";
+        if (typeKey === "trail_run") return "badge-trail";
+        return "badge-tread";
+      };
+
+      // 1. Meta & Goal Strip
+      document.getElementById("meta-sync").textContent =
+        `${D.meta.updatedDate} 통합 · ${D.meta.dataRange} (총 ${D.meta.totalActivities}건 · 러닝 ${D.meta.totalRunActivities}회)`;
+
+      document.getElementById("goal-strip").innerHTML = D.meta.goals
+        .map(g => `<span class="badge ${g.cls}">${g.badge}</span><span>${g.text}</span>`)
+        .join('<span style="color:var(--border-strong)">·</span>');
+
+      // 2. KPI Cards
+      document.getElementById("kpi-period-note").textContent = D.kpi.periodNote;
+      const k = D.kpi;
+      document.getElementById("kpi-grid").innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-label"><span>최근 30일 총 러닝</span><span class="badge badge-road">${k.dist30d.sessions}회</span></div>
+          <div class="kpi-value tabular">${k.dist30d.totalKm.toFixed(1)}<span class="kpi-unit">km</span></div>
+          <div class="kpi-meta">로드 ${k.dist30d.roadKm} · 트레일 ${k.dist30d.trailKm} · 트레드밀 ${k.dist30d.treadKm}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>최근 90일 총 러닝</span><span class="badge badge-samsung">${k.dist90d.sessions}회 통합</span></div>
+          <div class="kpi-value tabular">${k.dist90d.totalKm.toFixed(1)}<span class="kpi-unit">km</span></div>
+          <div class="kpi-meta">${k.dist90d.note180d}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>순수 로드 평균 페이스</span><span class="badge badge-road">30일</span></div>
+          <div class="kpi-value tabular">${k.roadAvgPace30d}<span class="kpi-unit">/km</span></div>
+          <div class="kpi-meta">90일 통합 ${k.roadAvgPace90d}/km · 유산소 베이스 위주</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>로드 평균 심박수</span><span class="badge badge-ok">RHR ${k.restingHR}</span></div>
+          <div class="kpi-value tabular">${k.roadAvgHR30d}<span class="kpi-unit">bpm</span></div>
+          <div class="kpi-meta">90일 ${k.roadAvgHR90d}bpm · EF ${k.ef30d} <strong style="color:var(--trail)">(${k.efGainPct})</strong></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>평균 케이던스</span><span class="badge badge-ok">안정적</span></div>
+          <div class="kpi-value tabular">${k.roadAvgCad30d}<span class="kpi-unit">spm</span></div>
+          <div class="kpi-meta">90일 통합 ${k.roadAvgCad90d} spm · 이상적 피치 유지</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label"><span>VO2 Max 추이</span><span class="badge badge-trail">+${k.vo2Current - k.vo2Start} 성장</span></div>
+          <div class="kpi-value tabular">${k.vo2Current}<span class="kpi-unit">(${k.vo2Precise})</span></div>
+          <div class="kpi-meta">3월 ${k.vo2Start} → 최고 ${k.vo2Peak} → 현재 ${k.vo2Current}</div>
+        </div>
+        <div class="kpi-card highlight">
+          <div class="kpi-label">
+            <span>현재 추정 10km 실전 기록 vs 목표 (49분대 · ${k.race10k.targetPace})</span>
+            <span class="badge badge-tempo">${k.race10k.gapLabel}</span>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; align-items:baseline; gap:12px 22px; margin-top:2px;">
+            <div>
+              <span style="font-size:12px; color:var(--text-muted); display:block;">보수적 실전 추정</span>
+              <span class="kpi-value tabular" style="font-size:26px;">${k.race10k.realisticEst}</span>
+              <span class="kpi-unit">(${k.race10k.realisticPace})</span>
+            </div>
+            <div>
+              <span style="font-size:12px; color:var(--text-muted); display:block;">목표 10km 기준</span>
+              <span class="kpi-value tabular" style="font-size:22px; color:var(--road);">${k.race10k.targetTime}</span>
+              <span class="kpi-unit">(${k.race10k.targetPace})</span>
+            </div>
+            <div>
+              <span style="font-size:12px; color:var(--text-muted); display:block;">삼성헬스 실측 10K</span>
+              <span class="tabular" style="font-size:14.5px; font-weight:700; color:var(--samsung);">${k.race10k.samsung10kProof}</span>
+            </div>
+            <div>
+              <span style="font-size:12px; color:var(--text-muted); display:block;">Garmin 예측 / 보유 PR</span>
+              <span class="tabular" style="font-size:14px; font-weight:700; color:var(--trail);">${k.race10k.garminPred} · PR ${k.race10k.bestRecorded10k}</span>
+            </div>
+          </div>
+          <div class="goal-progress-wrap">
+            <div style="display:flex; justify-content:space-between; font-size:11.5px; color:var(--text-muted);">
+              <span>49분대 안정권 도달률 (실측 10K + 유산소 효율 종합)</span>
+              <strong class="tabular" style="color:var(--text);">${k.race10k.progressPct}%</strong>
+            </div>
+            <div class="goal-bar-track">
+              <div class="goal-bar-fill" style="width:${k.race10k.progressPct}%"></div>
+            </div>
+            <div class="kpi-meta">${k.race10k.comment}</div>
+          </div>
+        </div>
+      `;
+
+      // =====================================================================
+      // 3. INTERACTIVE WORKOUT PRESCRIBER ('오늘의 숙제 & 훈련 처방기')
+      // =====================================================================
+      const rxCfg = D.prescriberConfig;
+      document.getElementById("rx-hero-kicker").textContent = `⚡ ${rxCfg.dateLabel}`;
+      document.getElementById("rx-hero-title").textContent = rxCfg.heroTitle;
+      document.getElementById("rx-hero-sub").textContent = rxCfg.heroSub;
+      document.getElementById("rx-readiness-pills").innerHTML = rxCfg.readiness.map(r => `
+        <div class="r-pill">
+          <div class="r-pill-val tabular">${r.val}</div>
+          <div class="r-pill-lbl">${r.lbl}</div>
+        </div>
+      `).join("");
+
+      const rxState = {
+        type: "buildup",
+        mainKm: 10,
+        extraKm: 2,
+        cond: "good",
+        activePreset: "p1"
+      };
+
+      const elType = document.getElementById("rx-type");
+      const elMain = document.getElementById("rx-main-km");
+      const elExtra = document.getElementById("rx-extra-km");
+
+      // Render preset pills
+      const renderPresets = () => {
+        document.getElementById("rx-presets").innerHTML = rxCfg.presets.map(p => `
+          <button class="preset-btn ${rxState.activePreset === p.id ? "active" : ""}" type="button" data-preset="${p.id}">${p.label}</button>
+        `).join("");
+      };
+
+      // Calculate dynamic workout prescription based on base10kPaceSec + condition + 7d fatigue
+      const calculatePrescription = () => {
+        const base10k = rxCfg.base10kPaceSec; // 306 s/km (5'06"/km)
+        const mainKm = Math.max(2, Math.min(30, Number(rxState.mainKm) || 8));
+        const extraKm = Math.max(0, Math.min(10, Number(rxState.extraKm) || 0));
+
+        // Condition adjustment (pace offset in sec/km, HR offset in bpm)
+        const condMap = {
+          good: { label: "양호 (최적 강도)", paceAdj: 0, hrAdj: 0, deltaText: "기준 페이스 적용 (0초)", loadMult: 1.0 },
+          normal: { label: "보통 (안전 마진)", paceAdj: 6, hrAdj: -3, deltaText: "+6초/km 보수 조정", loadMult: 0.94 },
+          fatigued: { label: "피로함 (웨이트·보강 직후)", paceAdj: 16, hrAdj: -8, deltaText: "+16초/km 보호 모드", loadMult: 0.85 }
+        };
+        const cm = condMap[rxState.cond];
+        document.getElementById("rx-cond-delta").textContent = cm.deltaText;
+
+        // Reference paces derived from base10k (306s/km = 5'06")
+        const pEasySlow = base10k + 94 + cm.paceAdj;  // ~6'40"
+        const pEasyFast = base10k + 64 + cm.paceAdj;  // ~6'10"
+        const pCruiseSlow = base10k + 44 + cm.paceAdj; // ~5'50"
+        const pCruiseFast = base10k + 29 + cm.paceAdj; // ~5'35"
+        const pTempoSlow = base10k + 12 + cm.paceAdj;  // ~5'18"
+        const pTempoFast = base10k - 4 + cm.paceAdj;   // ~5'02"
+        const pIntSlow = base10k - 18 + cm.paceAdj;    // ~4'48"
+        const pIntFast = base10k - 32 + cm.paceAdj;    // ~4'34"
+        const pCoolSlow = base10k + 114 + cm.paceAdj;  // ~7'00"
+        const pCoolFast = base10k + 89 + cm.paceAdj;   // ~6'35"
+        const pTrailSlow = base10k + 224 + cm.paceAdj; // ~8'50" (rolling trail)
+        const pTrailFast = base10k + 144 + cm.paceAdj; // ~7'30"
+
+        const hrRange = (lo, hi) => `${lo + cm.hrAdj} ~ ${hi + cm.hrAdj} bpm`;
+        const round1 = (n) => Math.round(n * 10) / 10;
+
+        const splits = [];
+        const addSplit = (name, km, fastSec, slowSec, hrStr, cue, zoneColor) => {
+          if (km <= 0.05) return;
+          const midSec = (fastSec + slowSec) / 2;
+          splits.push({
+            name,
+            km: round1(km),
+            fastSec,
+            slowSec,
+            midSec,
+            durSec: km * midSec,
+            paceLabel: `${fmtPace(fastSec)} ~ ${fmtPace(slowSec)}/km`,
+            hrStr,
+            cue,
+            zoneColor
+          });
+        };
+
+        // Distribute extra easy km cleanly (warm-up vs cool-down)
+        let wuKm = 0, cdKm = 0;
+        if (extraKm > 0) {
+          if (rxState.type === "buildup") {
+            // Buildup starts easy already, so put extra into cool-down (or 1km WU + rest CD if >=3km)
+            if (extraKm >= 3) { wuKm = 1; cdKm = round1(extraKm - 1); }
+            else { wuKm = 0; cdKm = extraKm; }
+          } else if (rxState.type === "tempo" || rxState.type === "interval") {
+            wuKm = round1(Math.ceil(extraKm * 0.5 * 2) / 2);
+            cdKm = round1(extraKm - wuKm);
+          } else {
+            cdKm = extraKm;
+          }
+        }
+
+        if (wuKm > 0) {
+          addSplit("워밍업 이지런", wuKm, pEasyFast + 10, pEasySlow + 10, hrRange(132, 144), "관절 예열 · 케이던스 174+ 리듬 세팅", "#38bdf8");
+        }
+
+        const tips = [];
+        let estLoadPerKm = 11;
+
+        if (rxState.type === "buildup") {
+          const d1 = round1(mainKm * 0.3);
+          const d2 = round1(mainKm * 0.4);
+          const d3 = round1(mainKm - d1 - d2);
+          addSplit("초반 빌드업 (베이스)", d1, pEasyFast, pEasySlow, hrRange(138, 149), "힘을 아끼며 호흡 안정 · '조금 느린가?' 싶을 정도 유지", "#2563eb");
+          addSplit("중반 크루즈 (지속)", d2, pCruiseFast, pCruiseSlow, hrRange(152, 165), "매 km 5~10초씩 자연 가속 · 상체 긴장 풀고 2-2 호흡", "#10b981");
+          addSplit("후반 역치~목표 피니시", d3, pTempoFast, pTempoSlow, hrRange(167, 179), "고강도 유산소(Z4) 집중 자극 · 마지막 1km 피치 180+ 유지", "#ea580c");
+          estLoadPerKm = 13.5;
+          tips.push("현재 가민 진단상 부족한 <strong>고강도 유산소(Aerobic High)</strong>를 부상 위험 없이 채우는 최적의 훈련입니다.");
+          tips.push(`후반 ${d3}km 구간에서 <strong>${fmtPace(pTempoFast)}~${fmtPace(pTempoSlow)}</strong> 페이스를 지킬 때 자세가 무너지지 않도록 팔치기와 착지(180+ spm)에 집중하세요.`);
+        } else if (rxState.type === "tempo") {
+          const dSteady = round1(mainKm * 0.25);
+          const dTempo = round1(mainKm - dSteady);
+          if (wuKm === 0) {
+            addSplit("도입 점진 가속", dSteady, pCruiseFast, pCruiseSlow, hrRange(148, 160), "역치 진입 전 심박을 부드럽게 160선까지 끌어올리기", "#10b981");
+            addSplit("본 운동 · 젖산역치 템포", dTempo, pTempoFast, pTempoSlow, hrRange(167, 178), "일정한 '약간 힘듦(RPE 7.5)' 리듬 고정 · 10K 49분대 엔진 강화", "#ea580c");
+          } else {
+            addSplit("본 운동 · 젖산역치 템포", mainKm, pTempoFast, pTempoSlow, hrRange(167, 178), "일정한 페이스 락인(Lock-in) · 초반 오버페이스 엄금", "#ea580c");
+          }
+          estLoadPerKm = 15.5;
+          tips.push("템포런은 '전력질주'가 아니라 <strong>끝나고 1~2km 더 뛸 여력이 남는 강도</strong>가 정답입니다.");
+          tips.push("10km 49분대(4'54\"/km) 안착을 위해 심박 175 bpm 전후에서 호흡 리듬을 길게 유지하는 감각을 익히세요.");
+        } else if (rxState.type === "interval") {
+          // Auto-calculate 800m reps + 200m recovery jog matching mainKm
+          const reps = Math.max(3, Math.round(mainKm));
+          const workKm = round1(reps * 0.8);
+          const recKm = round1(Math.max(0.4, mainKm - workKm));
+          addSplit(`질주 본세트 (800m × ${reps}회)`, workKm, pIntFast, pIntSlow, hrRange(178, 189), "각 800m를 균일한 페이스로 완주 · 마지막 세트까지 속도 유지", "#e11d48");
+          addSplit(`세트 간 회복 조깅 (약 200m/90초 × ${reps})`, recKm, pCoolFast, pCoolSlow, hrRange(132, 148), "멈추지 말고 가볍게 조깅하며 심박 145 이하로 회복", "#38bdf8");
+          estLoadPerKm = 16.5;
+          tips.push("첫 2세트를 너무 빠르게 뛰면 후반 세트에서 폼이 무너집니다. <strong>모든 800m 세트를 ±3초 이내</strong>로 고르게 맞추세요.");
+          tips.push("인터벌은 VO2 Max(현재 51.7)를 다시 54~55 수준으로 끌어올리고 4'54\"/km 페이스에 속도 여유를 만들어 줍니다.");
+        } else if (rxState.type === "easy_strides") {
+          const strideCount = Math.min(8, Math.max(4, Math.round(mainKm * 0.6)));
+          const strideKm = round1(strideCount * 0.1);
+          const easyKm = round1(Math.max(1.5, mainKm - strideKm));
+          addSplit("유산소 베이스 이지런", easyKm, pEasyFast, pEasySlow, hrRange(138, 150), "대화 가능한 편안한 페이스 · 12/11·12/19처럼 심박 150 이하 엄수", "#2563eb");
+          addSplit(`마무리 질주 (100m × ${strideCount}회)`, strideKm, pIntFast - 12, pIntSlow - 12, hrRange(162, 180), "최대 속도의 85~90%로 20초 가볍게 가속 후 60초 걷기/조깅 회복", "#ea580c");
+          estLoadPerKm = 10.5;
+          tips.push("12/11(10.1km 이지 + 100m×5 질주)에서 이미 검증된 훌륭한 루틴입니다. 유산소 볼륨과 신경근 탄력을 동시에 챙깁니다.");
+          tips.push("질주 구간은 전력질주보다 <strong>발목 탄성과 높은 케이던스(190+ spm)</strong>를 깨우는 데 집중하세요.");
+        } else {
+          // Trail endurance
+          const dUp = round1(mainKm * 0.45);
+          const dRidge = round1(mainKm * 0.30);
+          const dDown = round1(mainKm - dUp - dRidge);
+          addSplit("오르막 · 파워하이킹/업힐", dUp, pTrailFast + 45, pTrailSlow + 75, hrRange(150, 166), "가파른 경사는 짧은 보폭 파워하이킹 전환 · 심박 170 넘지 않게 관리", "#059669");
+          addSplit("능선 · 트레일 지속주", dRidge, pTrailFast - 15, pTrailSlow - 25, hrRange(145, 158), "지형 변화에 맞춰 케이던스 유지 · 45분마다 수분·탄수화물 보급", "#10b981");
+          addSplit("내리막 · 테크니컬 다운힐", dDown, pEasyFast + 15, pEasySlow + 30, hrRange(135, 150), "발뒤꿈치 브레이킹 금지! 짧은 피치로 무릎·대퇴사두근 충격 최소화", "#0891b2");
+          estLoadPerKm = 14.5;
+          tips.push("2027년 4월 트레일 대회 대비 핵심은 <strong>페이스가 아니라 심박(145~165 bpm)과 상승고도 리듬</strong>입니다.");
+          tips.push("트레일 기록은 평균 로드 페이스에 섞이지 않도록 가민 워치에서 반드시 <strong>'트레일 러닝'</strong> 종목으로 기록하세요.");
+        }
+
+        if (cdKm > 0) {
+          addSplit("쿨다운 이지런", cdKm, pCoolFast, pCoolSlow, hrRange(130, 143), "심박 140 이하로 점진 하강 · 종료 직후 10분 하체 스트레칭", "#8b5cf6");
+        }
+
+        if (rxState.cond === "fatigued") {
+          tips.unshift("⚠️ <strong>피로 보호 모드 작동:</strong> 웨이트·보강 직후에는 근신경 피로로 부상 위험이 높습니다. 목표 페이스를 +16초/km 완화했으니 심박 상한을 절대 넘기지 말고, 다리가 무거우면 후반 2km를 이지런으로 전환하세요.");
+        } else {
+          tips.push(`최근 7일 러닝 <strong>${rxCfg.sevenDayKm}km(ACWR ${rxCfg.acwr})</strong>로 하체 피로가 거의 없어 계획된 구간 페이스를 자신 있게 소화하셔도 좋습니다.`);
+        }
+
+        const totalKm = round1(splits.reduce((s, x) => s + x.km, 0));
+        const totalSec = splits.reduce((s, x) => s + x.durSec, 0);
+        const avgPaceSec = totalKm > 0 ? totalSec / totalKm : 0;
+        const estLoad = Math.round(totalKm * estLoadPerKm * cm.loadMult);
+
+        // Render Summary Strip
+        document.getElementById("rx-summary").innerHTML = `
+          <div class="rx-stat">
+            <div class="rx-stat-lbl">총 운동 거리</div>
+            <div class="rx-stat-val tabular" style="color:var(--road)">${totalKm.toFixed(1)} km</div>
+          </div>
+          <div class="rx-stat">
+            <div class="rx-stat-lbl">총 예상 소요 시간</div>
+            <div class="rx-stat-val tabular">${fmtDuration(totalSec)}</div>
+          </div>
+          <div class="rx-stat">
+            <div class="rx-stat-lbl">평균 예상 페이스</div>
+            <div class="rx-stat-val tabular">${fmtPace(avgPaceSec)}/km</div>
+          </div>
+          <div class="rx-stat">
+            <div class="rx-stat-lbl">예상 가민 훈련 부하</div>
+            <div class="rx-stat-val tabular" style="color:var(--tempo)">~${estLoad} Load</div>
+          </div>
+        `;
+
+        // Render Split Table
+        document.getElementById("rx-split-body").innerHTML = splits.map(sp => `
+          <tr>
+            <td style="font-weight:700; white-space:nowrap;"><span class="zone-dot" style="background:${sp.zoneColor}"></span>${sp.name}</td>
+            <td class="tabular" style="font-weight:800; white-space:nowrap;">${sp.km.toFixed(1)} km</td>
+            <td class="tabular" style="font-weight:800; color:var(--road); white-space:nowrap;">${sp.paceLabel}</td>
+            <td class="tabular" style="font-weight:700; white-space:nowrap;">${fmtDuration(sp.durSec)}</td>
+            <td class="tabular" style="white-space:nowrap;">${sp.hrStr}</td>
+            <td style="font-size:12.5px; color:var(--text-secondary); min-width:190px;">${sp.cue}</td>
+          </tr>
+        `).join("");
+
+        // Render Garmin Watch Workout Summary
+        const typeNames = {
+          buildup: "빌드업 러닝",
+          tempo: "지속주/템포런",
+          interval: "VO2 Max 인터벌",
+          easy_strides: "이지런+질주",
+          trail: "트레일 지구력주"
+        };
+        const watchLines = [
+          `[Garmin 워크아웃] ${typeNames[rxState.type]} ${totalKm.toFixed(1)}km (예상 ${fmtDuration(totalSec)})`,
+          `컨디션: ${cm.label} | 예상 부하: ~${estLoad}`,
+          `----------------------------------------`,
+          ...splits.map((sp, i) => `${i + 1}. ${sp.name}: ${sp.km.toFixed(1)}km @ ${sp.paceLabel} (${sp.hrStr}, ~${fmtDuration(sp.durSec)})`)
+        ];
+        document.getElementById("rx-watch-text").textContent = watchLines.join("\n");
+
+        // Render Coaching Points
+        document.getElementById("rx-fatigue-badge").textContent =
+          rxState.cond === "fatigued" ? "피로 보호 모드" : "7일 피로도 낮음 · 준비도 83";
+        document.getElementById("rx-coaching-points").innerHTML = tips
+          .map(tip => `<div style="display:flex; gap:7px; align-items:flex-start;"><span>•</span><div>${tip}</div></div>`)
+          .join("");
+      };
+
+      const syncInputsFromState = () => {
+        elType.value = rxState.type;
+        elMain.value = rxState.mainKm;
+        elExtra.value = rxState.extraKm;
+        document.querySelectorAll("#rx-cond-pills .cond-btn").forEach(b => {
+          b.classList.toggle("active", b.dataset.cond === rxState.cond);
+        });
+        renderPresets();
+        calculatePrescription();
+      };
+
+      // Prescriber Event Listeners
+      document.getElementById("rx-presets").addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-preset]");
+        if (!btn) return;
+        const p = rxCfg.presets.find(x => x.id === btn.dataset.preset);
+        if (!p) return;
+        rxState.type = p.type;
+        rxState.mainKm = p.mainKm;
+        rxState.extraKm = p.extraKm;
+        rxState.cond = p.cond;
+        rxState.activePreset = p.id;
+        syncInputsFromState();
+      });
+
+      elType.addEventListener("change", () => { rxState.type = elType.value; rxState.activePreset = null; renderPresets(); calculatePrescription(); });
+      elMain.addEventListener("input", () => { rxState.mainKm = parseFloat(elMain.value) || 2; rxState.activePreset = null; renderPresets(); calculatePrescription(); });
+      elExtra.addEventListener("input", () => { rxState.extraKm = Math.max(0, parseFloat(elExtra.value) || 0); rxState.activePreset = null; renderPresets(); calculatePrescription(); });
+
+      document.querySelectorAll(".step-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const delta = parseFloat(btn.dataset.delta);
+          if (btn.dataset.step === "main") {
+            rxState.mainKm = Math.max(2, Math.min(30, Math.round((rxState.mainKm + delta) * 2) / 2));
+          } else {
+            rxState.extraKm = Math.max(0, Math.min(10, Math.round((rxState.extraKm + delta) * 2) / 2));
+          }
+          rxState.activePreset = null;
+          syncInputsFromState();
+        });
+      });
+
+      document.getElementById("rx-cond-pills").addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-cond]");
+        if (!btn) return;
+        rxState.cond = btn.dataset.cond;
+        rxState.activePreset = null;
+        syncInputsFromState();
+      });
+
+      document.getElementById("rx-copy-btn").addEventListener("click", async () => {
+        const txt = document.getElementById("rx-watch-text").textContent;
+        const btn = document.getElementById("rx-copy-btn");
+        try {
+          await navigator.clipboard.writeText(txt);
+          btn.textContent = "✓ 복사 완료";
+          setTimeout(() => { btn.textContent = "📋 복사하기"; }, 1800);
+        } catch (_) {
+          btn.textContent = "텍스트를 직접 선택해 복사하세요";
+          setTimeout(() => { btn.textContent = "📋 복사하기"; }, 2200);
+        }
+      });
+
+      syncInputsFromState();
+
+      // 4. Discipline Summary Chips & EF Callout
+      document.getElementById("discipline-summary").innerHTML = D.disciplineTotals.map(d => `
+        <div class="disc-chip">
+          <span class="disc-name"><span class="swatch" style="background:${d.color}"></span>${d.name}</span>
+          <span class="tabular" style="font-weight:700; color:var(--text-secondary)">${d.pct}% <span style="font-weight:500;color:var(--text-muted)">(${d.hours}h)</span></span>
+        </div>
+      `).join("");
+
+      document.getElementById("ef-callout").innerHTML = `<span>📈</span><div>${D.efComment}</div>`;
+
+      // 5. Pace Zones, Buildup & TT Strategies
+      document.getElementById("pace-basis-note").textContent = D.paceGuide.basisNote;
+      document.getElementById("pace-zone-body").innerHTML = D.paceGuide.zones.map(z => `
+        <tr>
+          <td style="font-weight:700; white-space:nowrap;"><span class="zone-dot" style="background:${z.color}"></span>${z.name}</td>
+          <td class="tabular" style="font-weight:800; color:var(--text); white-space:nowrap;">${z.pace}</td>
+          <td class="tabular" style="white-space:nowrap;">${z.hr}</td>
+          <td style="white-space:nowrap;"><span class="badge badge-neutral">${z.garminZone}</span></td>
+          <td class="tabular" style="font-weight:700;">${z.share}</td>
+          <td style="color:var(--text-secondary); min-width:210px;">${z.purpose}</td>
+        </tr>
+      `).join("");
+
+      const bu = D.paceGuide.buildup;
+      document.getElementById("buildup-title").textContent = bu.title;
+      document.getElementById("buildup-sub").textContent = bu.sub;
+      document.getElementById("buildup-steps").innerHTML = bu.steps.map(s => `
+        <div class="buildup-step ${s.cls}">
+          <div style="font-size:12px; font-weight:700; color:var(--text-muted)">${s.stage}</div>
+          <div class="buildup-pace tabular">${s.pace}</div>
+          <div class="tabular" style="font-size:12px; font-weight:700; color:var(--road); margin-bottom:6px;">HR ${s.hr}</div>
+          <div style="font-size:12px; color:var(--text-secondary); line-height:1.45;">${s.cue}</div>
+        </div>
+      `).join("");
+      document.getElementById("buildup-tip").innerHTML = `<span>🎯</span><div>${bu.tip}</div>`;
+
+      document.getElementById("tt-container").innerHTML = D.paceGuide.ttStrategies.map(tt => `
+        <div class="tt-box">
+          <div class="tt-header">
+            <strong style="font-size:15px;">${tt.name}</strong>
+            <span class="badge badge-road">${tt.badge}</span>
+          </div>
+          <div class="tt-target tabular">${tt.target}</div>
+          <div class="tt-splits">
+            ${tt.splits.map(sp => `
+              <div class="tt-split-row">
+                <span style="font-weight:700;">${sp.seg}</span>
+                <span class="tabular" style="color:var(--text-secondary); font-weight:600;">${sp.val}</span>
+              </div>
+            `).join("")}
+          </div>
+          <div style="font-size:12.5px; color:var(--text-secondary); line-height:1.5;">${tt.note}</div>
+        </div>
+      `).join("");
+
+      // 6. Load Diagnosis & Action Items
+      const ld = D.loadDiagnosis;
+      document.getElementById("load-status-sub").textContent = ld.statusSub;
+      document.getElementById("load-status-badge").textContent = ld.statusBadge;
+      document.getElementById("load-bars").innerHTML = ld.bars.map(b => {
+        const valPct = Math.min(100, (b.value / b.scaleMax) * 100);
+        const minPct = (b.min / b.scaleMax) * 100;
+        const maxPct = ((b.max - b.min) / b.scaleMax) * 100;
+        return `
+          <div>
+            <div class="load-item-head">
+              <strong style="font-size:13px;">${b.label}</strong>
+              <span class="tabular" style="font-size:12px; font-weight:700; color:var(--text-secondary);">${b.statusText}</span>
+            </div>
+            <div class="load-track">
+              <div class="load-target-zone" style="left:${minPct}%; width:${maxPct}%;" title="권장 범위"></div>
+              <div class="load-fill" style="width:${valPct}%; background:${b.color};"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+      document.getElementById("load-summary-note").innerHTML = `<span>🩺</span><div>${ld.summaryNote}</div>`;
+
+      document.getElementById("action-list").innerHTML = ld.actions.map(a => `
+        <div class="action-item ${a.cls}">
+          <div class="action-title">
+            <span>${a.title}</span>
+            <span class="badge badge-neutral">${a.tag}</span>
+          </div>
+          <div class="action-body">${a.body}</div>
+        </div>
+      `).join("");
+
+      // 7. 2027 Phased Roadmap
+      document.getElementById("roadmap-list").innerHTML = D.roadmapPhases.map(p => `
+        <div class="phase-card ${p.current ? "current" : ""}">
+          <div class="phase-top">
+            <span class="phase-period">${p.period}</span>
+            ${p.current ? '<span class="badge badge-road">현재 단계</span>' : ""}
+          </div>
+          <div class="phase-name">${p.name}</div>
+          <div style="font-size:12.5px; font-weight:700; color:var(--trail);">🎯 ${p.goal}</div>
+          <div class="mix-bar">
+            <div style="width:${p.mix.easy}%; background:var(--road);"></div>
+            <div style="width:${p.mix.speed}%; background:var(--tempo);"></div>
+            <div style="width:${p.mix.trail}%; background:var(--trail);"></div>
+            <div style="width:${p.mix.cross}%; background:var(--strength);"></div>
+          </div>
+          <div class="tabular" style="font-size:11.5px; color:var(--text-muted);">
+            이지 ${p.mix.easy}% · 역치/스피드 ${p.mix.speed}% · 트레일/언덕 ${p.mix.trail}% · 보강 ${p.mix.cross}%
+          </div>
+          <div style="font-size:12.5px; color:var(--text-secondary); line-height:1.5;">${p.detail}</div>
+        </div>
+      `).join("");
+
+      // 8. Recent 10 Runs
+      const renderRecentRuns = () => {
+        const list = activeRunFilter === "all"
+          ? D.recentRuns
+          : D.recentRuns.filter(r => r.typeKey === activeRunFilter);
+
+        document.getElementById("recent-runs-mobile").innerHTML = list.map(r => `
+          <div class="run-m-card">
+            <div class="run-m-top">
+              <strong class="tabular" style="font-size:14px;">${r.date}</strong>
+              <div style="display:flex; gap:5px; align-items:center;">
+                <span class="badge ${r.source === 'samsung' ? 'badge-samsung' : 'badge-neutral'}">${r.source === 'samsung' ? 'Samsung' : 'Garmin'}</span>
+                <span class="badge ${badgeClassForType(r.typeKey)}">${r.type}</span>
+              </div>
+            </div>
+            <div class="run-m-metrics">
+              <div class="run-m-metric"><div class="run-m-val tabular">${r.km.toFixed(2)}</div><div class="run-m-lbl">거리(km)</div></div>
+              <div class="run-m-metric"><div class="run-m-val tabular" style="color:var(--road)">${r.pace}</div><div class="run-m-lbl">페이스</div></div>
+              <div class="run-m-metric"><div class="run-m-val tabular">${r.hr}</div><div class="run-m-lbl">심박(bpm)</div></div>
+              <div class="run-m-metric"><div class="run-m-val tabular">${r.cad}</div><div class="run-m-lbl">케이던스</div></div>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:11.5px; color:var(--text-muted);">
+              <span>시간 ${r.min.toFixed(0)}분 · 최대 ${r.maxHr}</span>
+              <span class="tabular">EF <strong>${r.ef.toFixed(2)}</strong> · ${r.load != null ? `부하 ${r.load}` : ''}${r.elev > 0 ? ` +${r.elev}m` : ''}</span>
+            </div>
+          </div>
+        `).join("");
+
+        document.getElementById("recent-runs-table").innerHTML = list.map(r => `
+          <tr>
+            <td class="tabular" style="font-weight:700; white-space:nowrap;">${r.date}</td>
+            <td style="white-space:nowrap;">
+              <span class="badge ${r.source === 'samsung' ? 'badge-samsung' : 'badge-neutral'}" style="margin-right:4px;">${r.source === 'samsung' ? 'S' : 'G'}</span>
+              <span class="badge ${badgeClassForType(r.typeKey)}">${r.type}</span>
+            </td>
+            <td class="tabular" style="font-weight:800;">${r.km.toFixed(2)} km</td>
+            <td class="tabular" style="color:var(--text-secondary);">${r.min.toFixed(1)}분</td>
+            <td class="tabular" style="font-weight:800; color:var(--road);">${r.pace}/km</td>
+            <td class="tabular">${r.hr} <span style="color:var(--text-muted); font-size:12px;">(최대 ${r.maxHr})</span></td>
+            <td class="tabular">${r.cad} spm</td>
+            <td class="tabular" style="font-weight:700; color:${r.typeKey === 'road_run' && r.ef >= 1.05 ? 'var(--trail)' : 'var(--text)'};">${r.ef.toFixed(2)}</td>
+            <td class="tabular" style="color:var(--text-secondary); font-size:12.5px;">${r.load != null ? `부하 ${r.load}` : '부하 -'}${r.elev > 0 ? ` · +${r.elev}m` : ''}</td>
+          </tr>
+        `).join("");
+      };
+      renderRecentRuns();
+
+      document.getElementById("run-filters").addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-filter]");
+        if (!btn) return;
+        activeRunFilter = btn.dataset.filter;
+        document.querySelectorAll("#run-filters button").forEach(b => b.classList.toggle("active", b === btn));
+        renderRecentRuns();
+      });
+
+      document.getElementById("footer-note").textContent =
+        `Garmin × Samsung Health Running Analytics · ${D.meta.deviceLabel} (${D.meta.dataRange}) · 최종 업데이트 ${D.meta.updatedDate}`;
+
+      // =====================================================================
+      // CHARTS (Chart.js)
+      // =====================================================================
+      const getChartColors = () => {
+        const dark = document.documentElement.getAttribute("data-theme") === "dark";
+        return {
+          text: dark ? "#94a3b8" : "#64748b",
+          grid: dark ? "rgba(148, 163, 184, 0.12)" : "rgba(15, 23, 42, 0.07)"
+        };
+      };
+
+      const buildChart1 = () => {
+        const ctx = document.getElementById("chartVolumeMix").getContext("2d");
+        if (chartVolume) chartVolume.destroy();
+        const c = getChartColors();
+        const labels = D.monthlySeries.map(m => m.label);
+
+        if (chart1Mode === "distance") {
+          document.getElementById("chart1-title").textContent = "월별 통합 러닝 거리 & 가민 부하";
+          document.getElementById("chart1-sub").textContent = "로드 · 트레일 · 트레드밀 거리(km, 10월 64.8km 복구) 및 월간 부하";
+          chartVolume = new Chart(ctx, {
+            type: "bar",
+            data: {
+              labels,
+              datasets: [
+                { label: "로드 러닝 (km)", data: D.monthlySeries.map(m => m.roadKm), backgroundColor: "#2563eb", borderRadius: 4, stack: "dist", yAxisID: "y" },
+                { label: "트레일 러닝 (km)", data: D.monthlySeries.map(m => m.trailKm), backgroundColor: "#059669", borderRadius: 4, stack: "dist", yAxisID: "y" },
+                { label: "트레드밀 (km)", data: D.monthlySeries.map(m => m.treadKm), backgroundColor: "#6366f1", borderRadius: 4, stack: "dist", yAxisID: "y" },
+                {
+                  type: "line",
+                  label: "가민 월간 부하 (Load)",
+                  data: D.monthlySeries.map(m => m.load),
+                  borderColor: "#ea580c",
+                  borderWidth: 2,
+                  pointRadius: 3.5,
+                  spanGaps: true,
+                  tension: 0.3,
+                  yAxisID: "y1"
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              interaction: { mode: "index", intersect: false },
+              plugins: { legend: { position: "bottom", labels: { color: c.text, boxWidth: 10, font: { size: 11 } } } },
+              scales: {
+                x: { stacked: true, ticks: { color: c.text, font: { size: 11 } }, grid: { display: false } },
+                y: { stacked: true, position: "left", title: { display: true, text: "거리 (km)", color: c.text, font: { size: 11 } }, ticks: { color: c.text }, grid: { color: c.grid } },
+                y1: { position: "right", title: { display: true, text: "부하", color: "#ea580c", font: { size: 11 } }, ticks: { color: "#ea580c" }, grid: { display: false } }
+              }
+            }
+          });
+        } else {
+          document.getElementById("chart1-title").textContent = "월별 전체 종목 비중 (운동 시간·분)";
+          document.getElementById("chart1-sub").textContent = "로드 러닝 / 트레일·하이킹 / 보강운동(헬스·수영·테니스) 비교";
+          chartVolume = new Chart(ctx, {
+            type: "bar",
+            data: {
+              labels,
+              datasets: [
+                { label: "로드·트레드밀", data: D.monthlySeries.map(m => m.roadMin), backgroundColor: "#2563eb", stack: "m", borderRadius: 3 },
+                { label: "트레일·하이킹", data: D.monthlySeries.map(m => m.trailMin), backgroundColor: "#059669", stack: "m", borderRadius: 3 },
+                { label: "헬스·HIIT", data: D.monthlySeries.map(m => m.strengthMin), backgroundColor: "#7c3aed", stack: "m", borderRadius: 3 },
+                { label: "수영", data: D.monthlySeries.map(m => m.swimMin), backgroundColor: "#0891b2", stack: "m", borderRadius: 3 },
+                { label: "테니스", data: D.monthlySeries.map(m => m.tennisMin), backgroundColor: "#ca8a04", stack: "m", borderRadius: 3 }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              interaction: { mode: "index", intersect: false },
+              plugins: { legend: { position: "bottom", labels: { color: c.text, boxWidth: 10, font: { size: 11 } } } },
+              scales: {
+                x: { stacked: true, ticks: { color: c.text, font: { size: 11 } }, grid: { display: false } },
+                y: { stacked: true, title: { display: true, text: "운동 시간 (분)", color: c.text, font: { size: 11 } }, ticks: { color: c.text }, grid: { color: c.grid } }
+              }
+            }
+          });
+        }
+      };
+
+      const buildChart2 = () => {
+        const ctx = document.getElementById("chartEfficiency").getContext("2d");
+        if (chartEF) chartEF.destroy();
+        const c = getChartColors();
+
+        if (chart2Mode === "ef") {
+          document.getElementById("chart2-title").textContent = "순수 로드 유산소 효율성 (EF) 추이";
+          document.getElementById("chart2-sub").textContent = "3km↑ 로드 46회 (파랑=Garmin · 청록=Samsung · 마름모=트레일 분리)";
+
+          const pts = D.roadEfficiencyPoints;
+          const trend = pts.map((_, idx) => {
+            const win = pts.slice(Math.max(0, idx - 4), idx + 1);
+            return Number((win.reduce((s, p) => s + p.ef, 0) / win.length).toFixed(3));
+          });
+
+          const trailByIdx = new Map();
+          D.trailSeparatedPoints.forEach(tr => {
+            let bestIdx = pts.findIndex(p => p.date >= tr.date);
+            if (bestIdx === -1) bestIdx = pts.length - 1;
+            trailByIdx.set(bestIdx, tr);
+          });
+          const trailAligned = pts.map((_, i) => (trailByIdx.has(i) ? trailByIdx.get(i).ef : null));
+
+          chartEF = new Chart(ctx, {
+            type: "line",
+            data: {
+              labels: pts.map(p => p.label),
+              datasets: [
+                {
+                  label: "순수 로드 EF (Garmin / Samsung)",
+                  data: pts.map(p => p.ef),
+                  borderColor: "#2563eb",
+                  backgroundColor: "rgba(37, 99, 235, 0.10)",
+                  fill: true,
+                  borderWidth: 2,
+                  pointBackgroundColor: pts.map(p => p.source === "samsung" ? "#06b6d4" : "#2563eb"),
+                  pointBorderColor: pts.map(p => p.source === "samsung" ? "#0891b2" : "#1d4ed8"),
+                  pointRadius: 3.5,
+                  pointHoverRadius: 6,
+                  tension: 0.25
+                },
+                {
+                  label: "5회 이동평균 추세선",
+                  data: trend,
+                  borderColor: "#ea580c",
+                  borderDash: [5, 4],
+                  borderWidth: 2,
+                  pointRadius: 0,
+                  tension: 0.35
+                },
+                {
+                  label: "트레일 러닝 (별도 분리)",
+                  data: trailAligned,
+                  borderColor: "#059669",
+                  backgroundColor: "#059669",
+                  pointStyle: "rectRot",
+                  pointRadius: 7,
+                  pointHoverRadius: 9,
+                  showLine: false
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              interaction: { mode: "nearest", intersect: false },
+              plugins: {
+                legend: { position: "bottom", labels: { color: c.text, boxWidth: 10, font: { size: 11 } } },
+                tooltip: {
+                  callbacks: {
+                    label: (item) => {
+                      if (item.datasetIndex === 2) {
+                        const tr = trailByIdx.get(item.dataIndex);
+                        if (!tr) return "";
+                        return `트레일(분리) ${tr.date}: ${tr.km}km · ${tr.pace}/km · +${tr.elev}m · HR ${tr.hr} · EF ${tr.ef}`;
+                      }
+                      if (item.datasetIndex === 0) {
+                        const p = pts[item.dataIndex];
+                        const src = p.source === "samsung" ? "Samsung" : "Garmin";
+                        return `[${src}] ${p.date}: ${p.km}km · ${p.pace}/km · HR ${p.hr} · EF ${p.ef} (150bpm 환산 ${p.norm150})`;
+                      }
+                      return `이동평균 추세: EF ${item.parsed.y}`;
+                    }
+                  }
+                }
+              },
+              scales: {
+                x: { ticks: { color: c.text, maxRotation: 45, autoSkip: true, maxTicksLimit: 11, font: { size: 10.5 } }, grid: { display: false } },
+                y: {
+                  min: 0.6,
+                  max: 1.38,
+                  title: { display: true, text: "유산소 효율성 (EF)", color: c.text, font: { size: 11 } },
+                  ticks: { color: c.text },
+                  grid: { color: c.grid }
+                }
+              }
+            }
+          });
+        } else {
+          document.getElementById("chart2-title").textContent = "VO2 Max & 가민 10km 예측 기록 추이";
+          document.getElementById("chart2-sub").textContent = "월별 VO2 Max 상승 및 10km 예측 시간(분) 변화";
+          const labels = D.monthlySeries.map(m => m.label);
+          chartEF = new Chart(ctx, {
+            type: "line",
+            data: {
+              labels,
+              datasets: [
+                {
+                  label: "VO2 Max",
+                  data: D.monthlySeries.map(m => m.avgVO2),
+                  borderColor: "#059669",
+                  backgroundColor: "rgba(5, 150, 105, 0.14)",
+                  fill: true,
+                  borderWidth: 2.5,
+                  pointRadius: 4,
+                  spanGaps: true,
+                  tension: 0.3,
+                  yAxisID: "y"
+                },
+                {
+                  label: "가민 10K 예측 (분)",
+                  data: D.monthlySeries.map(m => m.pred10kSec ? Number((m.pred10kSec / 60).toFixed(1)) : null),
+                  borderColor: "#2563eb",
+                  borderWidth: 2,
+                  pointRadius: 4,
+                  spanGaps: true,
+                  tension: 0.3,
+                  yAxisID: "y1"
+                },
+                {
+                  label: "목표선 (49.0분)",
+                  data: labels.map(() => 49.0),
+                  borderColor: "#ea580c",
+                  borderDash: [6, 4],
+                  borderWidth: 1.5,
+                  pointRadius: 0,
+                  yAxisID: "y1"
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              interaction: { mode: "index", intersect: false },
+              plugins: {
+                legend: { position: "bottom", labels: { color: c.text, boxWidth: 10, font: { size: 11 } } },
+                tooltip: {
+                  callbacks: {
+                    label: (item) => {
+                      if (item.datasetIndex === 1 && item.parsed.y != null) {
+                        return `가민 10K 예측: ${fmtPace(item.parsed.y * 60)}`;
+                      }
+                      return `${item.dataset.label}: ${item.parsed.y ?? "-"}`;
+                    }
+                  }
+                }
+              },
+              scales: {
+                x: { ticks: { color: c.text, font: { size: 11 } }, grid: { display: false } },
+                y: { position: "left", min: 40, max: 58, title: { display: true, text: "VO2 Max", color: "#059669", font: { size: 11 } }, ticks: { color: "#059669" }, grid: { color: c.grid } },
+                y1: { position: "right", reverse: true, min: 41, max: 52, title: { display: true, text: "10K 예측 (분 · 위쪽이 빠름)", color: "#2563eb", font: { size: 11 } }, ticks: { color: "#2563eb" }, grid: { display: false } }
+              }
+            }
+          });
+        }
+      };
+
+      document.querySelectorAll("button[data-chart1]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          chart1Mode = btn.dataset.chart1;
+          document.querySelectorAll("button[data-chart1]").forEach(b => b.classList.toggle("active", b === btn));
+          buildChart1();
+        });
+      });
+
+      document.querySelectorAll("button[data-chart2]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          chart2Mode = btn.dataset.chart2;
+          document.querySelectorAll("button[data-chart2]").forEach(b => b.classList.toggle("active", b === btn));
+          buildChart2();
+        });
+      });
+
+      // Theme Toggle
+      const applyTheme = (mode) => {
+        document.documentElement.setAttribute("data-theme", mode);
+        document.getElementById("theme-icon").textContent = mode === "dark" ? "☀️" : "🌙";
+        document.getElementById("theme-label").textContent = mode === "dark" ? "라이트" : "다크";
+        try { localStorage.setItem("garmin_dash_theme", mode); } catch (_) {}
+        buildChart1();
+        buildChart2();
+      };
+
+      const savedTheme = (() => {
+        try { return localStorage.getItem("garmin_dash_theme"); } catch (_) { return null; }
+      })();
+      applyTheme(savedTheme || "light");
+
+      document.getElementById("theme-toggle").addEventListener("click", () => {
+        const cur = document.documentElement.getAttribute("data-theme");
+        applyTheme(cur === "dark" ? "light" : "dark");
+      });
+
+      // Active Nav Pill on Scroll
+      const pills = document.querySelectorAll(".nav-pill");
+      const sections = [...pills].map(a => document.querySelector(a.getAttribute("href"))).filter(Boolean);
+      window.addEventListener("scroll", () => {
+        const y = window.scrollY + 130;
+        let currentId = sections[0]?.id;
+        for (const s of sections) { if (s.offsetTop <= y) currentId = s.id; }
+        pills.forEach(p => p.classList.toggle("active", p.getAttribute("href") === `#${currentId}`));
+      }, { passive: true });
+    })();
+  </script>
+</body>
+</html>

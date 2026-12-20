@@ -1,0 +1,13 @@
+# Raw Samsung Health export (contains sensitive personal health CSVs / archives)
+261220_samsung health_csv/
+*Samsung health*
+*samsung health*
+*.csv
+*.zip
+
+# OS / Editor / Python cache
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+.venv/

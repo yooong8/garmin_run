@@ -1437,8 +1437,8 @@
         const pTempoFast = base10k - 4 + cm.paceAdj;   // ~5'02"
         const pIntSlow = base10k - 18 + cm.paceAdj;    // ~4'48"
         const pIntFast = base10k - 32 + cm.paceAdj;    // ~4'34"
-        const pCoolSlow = base10k + 114 + cm.paceAdj;  // ~7'00"
-        const pCoolFast = base10k + 89 + cm.paceAdj;   // ~6'35"
+        const pCoolSlow = base10k + 124 + cm.paceAdj;  // ~7'10" (7'00" 기준)
+        const pCoolFast = base10k + 104 + cm.paceAdj;  // ~6'50" (7'00" 기준)
         const pTrailSlow = base10k + 224 + cm.paceAdj; // ~8'50" (rolling trail)
         const pTrailFast = base10k + 144 + cm.paceAdj; // ~7'30"
 
@@ -1480,7 +1480,7 @@
         }
 
         if (wuKm > 0) {
-          addSplit("워밍업 이지런", wuKm, pEasyFast + 20, pEasySlow + 5, hrRange(135, 145), "관절·발목 예열 · 케이던스 174~176 spm 리듬 세팅", "#38bdf8");
+          addSplit("워밍업 이지런", wuKm, pCoolFast, pCoolSlow, hrRange(130, 142), "7'00\" 기준 편안한 예열 · 케이던스 174~176 spm 리듬 세팅", "#38bdf8");
         }
 
         const tips = [];
